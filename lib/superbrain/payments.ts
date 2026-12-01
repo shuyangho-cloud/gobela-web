@@ -6,7 +6,7 @@ export type PaymentRow = {
 };
 export type PaymentSnapshot = {
   checkedAt: string; complete: boolean; scanned: number; rows: PaymentRow[];
-  account: { paymentsEnabled: boolean; payoutsEnabled: boolean; overdueRequirements: number; pendingRequirements: number };
+  account: { paymentsEnabled: boolean; payoutsEnabled: boolean; overdueRequirements: number | 'Unavailable'; pendingRequirements: number | 'Unavailable' };
 };
 type StripeObject = Record<string, any>;
 const statuses = new Set(['succeeded','canceled','processing','requires_capture','requires_action','requires_confirmation','requires_payment_method']);
@@ -46,7 +46,11 @@ export async function paymentSnapshot(founderId: string, fetcher: typeof fetch =
     } catch { throw new Problem(502, 'Stripe could not be verified. No current payment-health conclusion is available.'); }
   }
   const account = await read('account');
-  if (account.id !== expected || typeof account.charges_enabled !== 'boolean' || typeof account.payouts_enabled !== 'boolean' || !Array.isArray(account.requirements?.past_due) || !Array.isArray(account.requirements?.currently_due)) malformed();
+  if (account.id !== expected || typeof account.charges_enabled !== 'boolean' || typeof account.payouts_enabled !== 'boolean') throw new Problem(502,'Stripe account identity or payment capabilities could not be verified. Payment coverage is unavailable.');
+  // Stripe's current-account schema permits requirements=null or omitted. This
+  // does not establish zero requirements; preserve verified payment coverage.
+  const requirements = account.requirements;
+  if (requirements != null && (!Array.isArray(requirements.past_due) || !Array.isArray(requirements.currently_due) || [...requirements.past_due,...requirements.currently_due].some(value=>typeof value!=='string'))) malformed();
   const rows: PaymentRow[] = [];
   const seen = new Set<string>();
   let more = true, cursor = '';
@@ -64,5 +68,5 @@ export async function paymentSnapshot(founderId: string, fetcher: typeof fetch =
     more = list.has_more;
     cursor = rows.at(-1)?.id ?? '';
   }
-  return {checkedAt:new Date().toISOString(), complete:!more, scanned:rows.length, rows, account:{paymentsEnabled:account.charges_enabled,payoutsEnabled:account.payouts_enabled,overdueRequirements:account.requirements.past_due.length,pendingRequirements:account.requirements.currently_due.length}};
+  return {checkedAt:new Date().toISOString(), complete:!more, scanned:rows.length, rows, account:{paymentsEnabled:account.charges_enabled,payoutsEnabled:account.payouts_enabled,overdueRequirements:requirements == null ? 'Unavailable' : requirements.past_due.length,pendingRequirements:requirements == null ? 'Unavailable' : requirements.currently_due.length}};
 }

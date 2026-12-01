@@ -58,3 +58,14 @@ it('prioritizes account restrictions and genuine errors above founder-origin hin
  snapshot.rows[0].assessment='Declined — review in Stripe';expect(paymentPriority(snapshot)).toContain('payment errors');
  snapshot.account.payoutsEnabled=false;expect(paymentPriority(snapshot)).toContain('account requirements');
 });
+
+it('nullable or omitted account requirements stay unavailable while verified payments remain visible',async()=>{
+ config();for(const requirements of [null,undefined]) {
+  const snapshot=await paymentSnapshot(founder,responses({...account,payouts_enabled:true,requirements},{object:'list',data:[{...base(),status:'succeeded'}],has_more:false}));
+  expect(snapshot.rows).toHaveLength(1);expect(snapshot.account.overdueRequirements).toBe('Unavailable');expect(snapshot.account.pendingRequirements).toBe('Unavailable');expect(paymentPriority(snapshot)).toContain('did not establish');
+ }
+});
+it('malformed present requirements and missing account capabilities are still rejected',async()=>{
+ config();await expect(paymentSnapshot(founder,responses({...account,requirements:{past_due:'none',currently_due:[]}}))).rejects.toThrow('incomplete');
+ await expect(paymentSnapshot(founder,responses({...account,charges_enabled:undefined}))).rejects.toThrow('capabilities');
+});
