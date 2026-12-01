@@ -1,3 +1,4 @@
+import {operationalFacts} from './operational-readiness';
 import {paymentSnapshot} from './payments';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {reconcileStoredAiBilling} from './paid-ai';
@@ -31,7 +32,9 @@ async function businessContext(db:SupabaseClient){
   canonicalCircle()?Promise.resolve({data:[],error:null}):db.from('user_reports').select('id,review_id,status,created_at').eq('status','open').limit(100)
  ]);
  const records={...Object.fromEntries(collections),legacy_reports:checked(legacy)} as BusinessSnapshot;
- return {records,canonical:checked(canonical) as CanonicalMarketingRow[],brain:founderBrief(records,checked(canonical) as CanonicalMarketingRow[],Date.now(),/^http:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(process.env.NEXT_PUBLIC_SUPABASE_URL??'')?'Local development — business counts include test fixtures.':'Connected business records — coverage limits apply.')};
+ const brain=founderBrief(records,checked(canonical) as CanonicalMarketingRow[],Date.now(),/^http:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(process.env.NEXT_PUBLIC_SUPABASE_URL??'')?'Local development — business counts include test fixtures.':'Connected business records — coverage limits apply.');
+ brain.facts.push(...operationalFacts(process.env));
+ return {records,canonical:checked(canonical) as CanonicalMarketingRow[],brain};
 }
 async function instagramStep(db:SupabaseClient,action:InstagramAction,start:boolean){
  const checkpoint:InstagramCheckpoint=async(op,args)=>checked(await db.rpc('gb_instagram_checkpoint',{op,args}));
