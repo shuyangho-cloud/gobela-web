@@ -1,3 +1,9 @@
+# Current production reconciliation — 1 December 2026
+
+Owner authorized completing/deploying Payments. Integrated main68bbccf with this Payments branch in an isolated checkout; resolved Workspace/API conflicts by retaining both founder Payments and deployed billing-reconciliation action. Budget adapter, dependency locks and existing founder authorization preserved. Restricted live read key created via Stripe after action-time approval and owner passkey verification; saved as Production-only Secret SUPERBRAIN_STRIPE_READ_KEY in verified gobela-web project. Account pinned to verified acct_1TVBWoFK3FXFoWxm. No key value in source/docs. Stripe tab closed as requested.
+
+Validation and live acceptance are ongoing; do not infer activation from provisioning. Original review scope and limitations below remain. New full completion authorization supersedes prior approval-pending statements only; unknown live results remain unknown.
+
 # Current-main reconciliation — 26 November 2026
 
 Payments PR6 integrated with approved production privacy main4111a43 in an isolated checkout. The merge has no conflicts and preserves the budgeted AI adapter, ZDR/no-training guard, Next16.4.6 and dependency lock unchanged. This updates review source only; no production deployment or payment-monitor activation is authorized by this merge.
