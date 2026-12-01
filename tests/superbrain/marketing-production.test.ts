@@ -1,12 +1,13 @@
 import {it,expect} from 'vitest';
-import {reviewedPartnerCandidates} from '../../lib/superbrain/marketing-catalogue';
+import {partnerEvidence,reviewedPartnerCandidates} from '../../lib/superbrain/marketing-catalogue';
 import {marketingBriefing,campaignFromProposal} from '../../lib/superbrain/marketing';
 import {productionPacket} from '../../lib/superbrain/marketing-production';
 import {marketingAssetResponse} from '../../lib/superbrain/marketing-assets';
-const now=Date.parse('2026-10-24T00:00:00Z');
+const now=Date.parse(partnerEvidence[0].checked_at)+86400000;
 const rows=[{id:'minisport-explorers-1',name:'Explorers',provider:'MiniSport Singapore',is_active:true,trial_price:0,location:'Singapore'},{id:'codeninja-scratch-1',name:'Scratch',provider:'Code Ninja',is_active:true,trial_price:57,location:'Havelock'}];
 it('uses checked fields without upgrading internal price claims; holds conflicts and stale reviews',()=>{
  const evidence=reviewedPartnerCandidates(rows,now);expect(evidence[0].eligible).toBe(true);expect(evidence[0].price_public_cents).toBeNull();expect(evidence[1].eligible).toBe(false);expect(evidence[1].price_conflict).toBe(true);
+ expect(reviewedPartnerCandidates(rows,Date.parse(partnerEvidence[0].checked_at)-1)[0].eligible).toBe(false);
  expect(reviewedPartnerCandidates(rows,now+40*86400000).every(p=>!p.eligible)).toBe(true);
  expect(reviewedPartnerCandidates([{...rows[0],provider:'Impersonated provider'}],now)).toEqual([]);
 });
