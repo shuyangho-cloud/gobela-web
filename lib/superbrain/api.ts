@@ -1,3 +1,4 @@
+import {paymentSnapshot} from './payments';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {reconcileStoredAiBilling} from './paid-ai';
 import {founderBrief,businessAnswer,type BusinessSnapshot} from './founder-brain';
@@ -74,6 +75,10 @@ export async function handle(request: Request, path: string[]) {
     let result: unknown;
     if (area === 'founder') {
       await founder(db, user.id);
+      if(resource==='payments') {
+        if(method!=='GET' || id) throw new Problem(404,'Route not found');
+        return Response.json({data:await paymentSnapshot(user.id)},{headers:{'Cache-Control':'no-store'}});
+      }
       if(resource==='billing-reconciliation') {
         if(method!=='POST' || id)throw new Problem(404,'Route not found');
         if(Object.keys(body).some(key=>key!=='cursor'))throw new Problem(400,'Reconciliation uses stored receipts only');
