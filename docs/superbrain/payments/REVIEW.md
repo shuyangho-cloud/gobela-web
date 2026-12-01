@@ -1,3 +1,9 @@
+# Nullable current-account requirements — 1 December 2026
+
+First signed-in production acceptance returned explicit incomplete-data failure. Official Stripe Account schema permits requirements=null. Preserve account ID/capability checks and payment validation, but show unavailable requirement counts when absent/null. Never interpret that as zero overdue requirements. Present malformed requirement arrays remain rejected. String unavailable marker is readable by the already-loaded founder client, avoiding another forced session reload. No key scope expansion, new credential, financial mutation or general-key fallback.
+
+Validation and live retry must be recorded after this correction; don't call Payments fully verified until it succeeds. Reference: https://docs.stripe.com/api/accounts/object#account_object-requirements (read through stripe docs).
+
 # Current production reconciliation — 1 December 2026
 
 Owner authorized completing/deploying Payments. Integrated main68bbccf with this Payments branch in an isolated checkout; resolved Workspace/API conflicts by retaining both founder Payments and deployed billing-reconciliation action. Budget adapter, dependency locks and existing founder authorization preserved. Restricted live read key created via Stripe after action-time approval and owner passkey verification; saved as Production-only Secret SUPERBRAIN_STRIPE_READ_KEY in verified gobela-web project. Account pinned to verified acct_1TVBWoFK3FXFoWxm. No key value in source/docs. Stripe tab closed as requested.
