@@ -38,7 +38,7 @@ export function parseAiCostContract(raw: string | undefined, model: string | und
 }
 
 /** No provider retry, no retry of an ambiguous reservation, no timeout-as-free. */
-export async function runBudgetedAi(input: Input, contract: AiCostContract, deps: PaidAiDependencies, id = randomUUID()): Promise<string | undefined> {
+export async function runBudgetedAi(input: Input, contract: AiCostContract, deps: PaidAiDependencies, id: string = randomUUID()): Promise<string | undefined> {
   // Revalidate at the actual spending boundary, even when a caller retained an old contract.
   if (!parseAiCostContract(JSON.stringify(contract), contract.model) ||
     Buffer.byteLength(input.system, 'utf8') + Buffer.byteLength(input.prompt, 'utf8') > contract.maximumInputBytes ||
@@ -143,11 +143,11 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
     billing: generationId => boundedGateway.getGenerationInfo({id:generationId}),
   };
 }
-export async function budgetedAiText(input: Input): Promise<string | undefined> {
+export async function budgetedAiText(input: Input, requestId?:string): Promise<string | undefined> {
   if (process.env.SUPERBRAIN_AI_ENABLED !== 'true') return;
   const contract = parseAiCostContract(process.env.SUPERBRAIN_AI_COST_CONTRACT, process.env.SUPERBRAIN_AI_MODEL);
   if (!contract) return;
   const deps = productionDependencies();
   if (!deps) return;
-  return runBudgetedAi(input, contract, deps);
+  return runBudgetedAi(input, contract, deps, requestId);
 }
