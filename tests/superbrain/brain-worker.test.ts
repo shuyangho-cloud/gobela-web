@@ -1,0 +1,24 @@
+import {expect,it,vi,afterEach} from 'vitest';
+import {workerTick} from '../../lib/superbrain/brain-worker';
+import {founderBrief} from '../../lib/superbrain/founder-brain';
+import {reasoningInput} from '../../lib/superbrain/founder-reasoning';
+import {GET} from '../../app/api/superbrain/worker/route';
+afterEach(()=>vi.unstubAllEnvs());
+function deps(){const brief=founderBrief({}),request=reasoningInput(brief);return {context:vi.fn(async()=>({brief,actor:'founder',saved:undefined as unknown})),operation:vi.fn(async(op:string):Promise<any>=>op==='claim'?{id:request.id,job_key:request.key,lease:'lease'}:{}),reason:vi.fn(async()=>({...brief.priorities[0],id:request.id,key:request.key})),ready:()=>true};}
+it('checkpoints generation before the model and persists its internal result',async()=>{
+ const d=deps();expect((await workerTick(d)).state).toBe('prepared');expect(d.operation.mock.calls.map(c=>c[0])).toEqual(['enqueue','claim','generating','complete']);
+ expect(d.operation.mock.invocationCallOrder[2]).toBeLessThan(d.reason.mock.invocationCallOrder[0]);
+});
+it('does not call a model when paused, blocked or reusing saved work',async()=>{
+ const a=deps();a.operation.mockImplementation(async op=>op==='claim'?{paused:true}:{});expect((await workerTick(a)).state).toBe('paused');expect(a.reason).not.toHaveBeenCalled();
+ const b=deps();b.ready=()=>false;expect((await workerTick(b)).state).toBe('blocked');expect(b.reason).not.toHaveBeenCalled();
+ const c=deps();c.context.mockResolvedValue({...await c.context(),saved:{state:'prepared'}});expect((await workerTick(c)).state).toBe('reused');expect(c.reason).not.toHaveBeenCalled();
+});
+it('keeps ambiguous generation or save failures uncertain without a provider retry',async()=>{
+ for(const failure of ['model','save']){const d=deps();if(failure==='model')d.reason.mockRejectedValue(new Error('timeout'));else d.operation.mockImplementation(async op=>{if(op==='claim')return {id:reasoningInput(founderBrief({})).id,job_key:reasoningInput(founderBrief({})).key,lease:'lease'};if(op==='complete')throw new Error('save failed');return {};});
+ expect((await workerTick(d)).state).toBe('uncertain');expect(d.reason).toHaveBeenCalledTimes(1);expect(d.operation.mock.calls.at(-1)?.[0]).toBe('uncertain');}
+});
+it('rejects missing, wrong and unicode cron credentials without touching database',async()=>{
+ vi.stubEnv('CRON_SECRET','s'.repeat(32));for(const auth of ['', 'Bearer wrong','Bearer '+'é'.repeat(32)])expect((await GET(new Request('https://test',{headers:{authorization:auth}}))).status).toBe(401);
+ vi.stubEnv('VERCEL_ENV','preview');expect(await (await GET(new Request('https://test',{headers:{authorization:'Bearer '+'s'.repeat(32)}}))).json()).toEqual({state:'disabled'});
+});
