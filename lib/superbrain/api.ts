@@ -1,3 +1,4 @@
+import {reasonFounder,reasoningInput} from './founder-reasoning';
 import {operationalFacts} from './operational-readiness';
 import {paymentSnapshot} from './payments';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -128,6 +129,17 @@ export async function handle(request: Request, path: string[]) {
         result={cleaned,failed,remaining_at_least:Math.max(0,jobs.length-cleaned)};
       } else if(resource==='legacy-circle' && method==='GET') {
         result={reviews:canonicalCircle()?[]:checked(await db.from('gobela_reviews').select('id,type,tip,is_hidden,posted_at').order('posted_at',{ascending:false}).limit(100)),reports:canonicalCircle()?[]:checked(await db.from('user_reports').select('id,review_id,reason,status,created_at').limit(100)),flags:checked(await db.from('review_flags').select('review_id,reason,flagged_at').limit(100))};
+      } else if(resource==='reason' && method==='POST' && !id) {
+        if(Object.keys(body).length)throw new Problem(400,'Reasoning uses verified business context only');
+        await command(db,'consume',{});
+        const context=await businessContext(db),request=reasoningInput(context.brain);
+        const saved=context.records.decisions.find(d=>d.decision_key===request.key);
+        if(saved){result={decision:saved,reused:true,scope:'Saved internal AI draft only; no new model request.'};}
+        else {
+          const proposal=await reasonFounder(context.brain,user.id);
+          if(!proposal)throw new Problem(503,'Live reasoning unavailable or output unverified. Check AI configuration, privacy evidence and budget controls. Existing cost holds remain reserved.');
+          result={decision:checked(await db.rpc('gb_record_brain_decision',{proposal_json:proposal,operation:'prepare',decision_note:'AI-prepared internal draft; no external action or verified business outcome.',defer_to:null})),reused:false,scope:'Internal draft and task saved. No messages, publication or channel approval.'};
+        }
       } else if(resource==='brain' && method==='POST') {
         const operation=choice(body.operation,['prepare','dismiss','defer','done','restore'] as const,'decision operation');
         const context=await businessContext(db);
