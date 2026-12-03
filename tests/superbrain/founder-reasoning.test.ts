@@ -29,3 +29,9 @@ it('requires finished caption, visual shots and checks for organic campaign prep
  const prepared=validatedReasoning(JSON.stringify({...base,campaign}),b)!;expect(prepared.prepared_artifacts.map(a=>a.title)).toEqual(['Campaign caption','Shot-by-shot storyboard','Release checks']);expect(prepared.evidence).toEqual(source.evidence);
  expect(validatedReasoning(JSON.stringify({...base,campaign:{...campaign,shots:[]}}),b)).toBeUndefined();
 });
+
+it('grounds organic preparation in checked public programme facts without leaking unverified trial prices',()=>{
+ const b=founderBrief({},[{id:'minisport-explorers-1',name:'Explorers',provider:'MiniSport Singapore',is_active:true,trial_price:999,location:'Singapore'}],Date.parse('2026-12-03T00:00:00Z'));
+ const organic=b.priorities.find(p=>p.kind==='organic-production')!;expect(organic.evidence.some(e=>e.fact.includes('ages 4–6'))).toBe(true);
+ expect(JSON.stringify(reasoningInput(b))).not.toContain('999');expect(JSON.stringify(reasoningInput(b))).toContain('current availability are not verified');
+});
