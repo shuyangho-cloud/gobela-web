@@ -3,7 +3,7 @@ import {reconcileStoredAiBilling} from '../../../../lib/superbrain/paid-ai';
 import {timingSafeEqual} from 'node:crypto';
 import {productionWorkerTick} from '../../../../lib/superbrain/brain-worker';
 export const runtime='nodejs';
-export const maxDuration=60;
+export const maxDuration=90;
 export async function GET(request:Request){
  const secret=process.env.CRON_SECRET,auth=request.headers.get('authorization')??'';
  const expected=secret?`Bearer ${secret}`:'';

@@ -1,6 +1,6 @@
 # Internal founder worker
 
-The production cron invokes `/api/superbrain/worker` every 15 minutes. It requires a server-only `CRON_SECRET` of at least 32 characters, production environment and `SUPERBRAIN_WORKER_ENABLED=true`. It remains disabled unless explicitly configured. Deploy database migration `20261202150000_superbrain_internal_worker.sql` before enabling the worker.
+The production cron invokes `/api/superbrain/worker` every 15 minutes. It requires a server-only `CRON_SECRET` of at least 32 characters, production environment and `SUPERBRAIN_WORKER_ENABLED=true`. It remains disabled unless explicitly configured. Deploy database migration `20261203012838_superbrain_internal_worker.sql` before enabling the worker.
 
 Each invocation prepares at most one internal AI draft. A durable job key binds it to the Singapore day and the current ranked evidence. A two-minute database lease prevents concurrent claims. Existing saved founder decisions are reused, never replaced. Expired leases after the generation checkpoint become uncertain and cannot automatically call the model again. Failures before generation can retry after one hour, up to three claims. Superseded evidence is retired without creating a draft.
 
@@ -18,4 +18,10 @@ Validation: worker orchestration/auth tests, PGlite lease/RLS/atomicity tests an
 
 Before generation, the production worker also reads Gateway credit access and requires sufficient paid balance for the entire maximum request. This read does not generate tokens or reserve budget. Insufficient funding becomes a blocked preparation job. An already uncertain generation remains uncertain with its cost held; funding changes do not automatically retry it.
 
-Current funding acceptance: authenticated Gateway access succeeds, paid balance cannot cover the US$0.02 request. Dashboard offers US$5 free credits for a limited model set; the reviewed route was not proven eligible. The minimum paid top-up is US$10, above the owner's S$10 weekly AI allocation. No purchase or auto-reload has occurred. A one-time funding exception is pending, separate from the unchanged S$10 weekly AI usage cap.
+Initial funding acceptance: authenticated Gateway access succeeded but balance initially could not cover the US$0.02 request. A later check showed sufficient existing credit and a successful provider call; do not infer that a purchase is needed. Dashboard offers US$5 free credits for a limited model set; the reviewed route was not proven eligible. The minimum paid top-up is US$10, above the owner's S$10 weekly AI allocation. No purchase or auto-reload has occurred. A one-time funding exception is pending, separate from the unchanged S$10 weekly AI usage cap.
+
+## Delayed billing and durable drafts
+
+Billing lookup may return404 while usage is ingested. The adapter waits only for billing, with a bounded deadline; it never repeats generation. Worker runtime is90seconds within its two-minute lease. Privacy-confirmed and validated candidate drafts can be staged in service-only private storage after the provider receipt is recorded. They remain unavailable through the public API until authoritative billing settles. Recovery saves a draft/task once, preserves founder edits, and removes the temporary copy. Original uncertain jobs are never automatically regenerated.
+
+The durable-billing pipeline has a new internal identity revision. Existing uncertain job IDs remain untouched and are not rerun. The earlier successful call settled but its withheld body was unavailable; a corrected preparation uses the revised stable identity, reserves its own bounded cost and retains the old unresolved hold. This creates no external publication and must not be described as recovering the lost response.

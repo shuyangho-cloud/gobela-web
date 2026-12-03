@@ -18,6 +18,7 @@ export type PaidAiDependencies = {
   settle(id: string, usdMicros: number, receipt: string, billedAt: string): Promise<void>;
   generate(input: Input, contract: AiCostContract): Promise<{text: string; generationId?: string}>;
   billing(generationId: string): Promise<Billing>;
+  stageDraft?(id:string,text:string,receipt:string):Promise<void>;
 };
 function positiveInt(value: unknown, maximum: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= maximum;
@@ -55,6 +56,7 @@ export async function runBudgetedAi(input: Input, contract: AiCostContract, deps
     const receipt = `gateway:${generationId}`;
     // Persist the lookup identifier first: billing lookup may fail or lag ingestion.
     await deps.noteReceipt(id, receipt);
+    if(generated.text.trim()&&deps.stageDraft)await deps.stageDraft(id,generated.text,receipt);
     const bill = await deps.billing(generationId);
     if (bill.id !== generationId || bill.model !== contract.model || bill.providerName !== contract.provider ||
       bill.isByok !== false || !Number.isFinite(bill.totalCost) || bill.totalCost < 0 || !Number.isFinite(Date.parse(bill.createdAt)) || Date.parse(bill.createdAt) > Date.now()) return;
@@ -107,6 +109,19 @@ export async function reconcileStoredAiBilling(cursor?:string) {
   return reconcileAiBilling(deps,cursor);
 }
 
+/** Retry only an asynchronously ingested billing read, never generation. */
+export async function waitForBillingReceipt<T>(read:()=>Promise<T>,sleep:(ms:number)=>Promise<void>=ms=>new Promise(resolve=>setTimeout(resolve,ms)),now:()=>number=Date.now):Promise<T>{
+ const deadline=now()+16000;
+ for(let attempt=0;;attempt++){
+  try{return await read();}
+  catch(error){
+   const status=(error as {statusCode?:unknown})?.statusCode;
+   if(status!==404||attempt>=9||now()+1500>=deadline)throw error;
+   await sleep(1500);
+  }
+ }
+}
+
 function productionDependencies(): (PaidAiDependencies & ReconciliationDependencies) | undefined {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -141,7 +156,7 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
       const privacyConfirmed = result.providerMetadata?.gateway?.enabledZeroDataRetention === true;
       return {text:privacyConfirmed ? result.text : '', generationId:typeof generationId === 'string' ? generationId : undefined};
     },
-    billing: generationId => boundedGateway.getGenerationInfo({id:generationId}),
+    billing: generationId => waitForBillingReceipt(()=>boundedGateway.getGenerationInfo({id:generationId})),
   };
 }
 export async function gatewayFundingReady(contract:AiCostContract,readCredits?:()=>Promise<{balance:string}>):Promise<boolean>{
@@ -160,12 +175,12 @@ export async function configuredGatewayContract(env:NodeJS.ProcessEnv=process.en
   return policy?refreshGatewayQuote(policy,fetch,now):undefined;
  }catch{return;}
 }
-export async function budgetedAiText(input: Input, requestId?:string,verifiedContract?:AiCostContract): Promise<string | undefined> {
+export async function budgetedAiText(input: Input, requestId?:string,verifiedContract?:AiCostContract,stageDraft?:PaidAiDependencies['stageDraft']): Promise<string | undefined> {
   if (process.env.SUPERBRAIN_AI_ENABLED !== 'true') return;
   const contract = verifiedContract??await configuredGatewayContract();
   if (!contract||!parseAiCostContract(JSON.stringify(contract),process.env.SUPERBRAIN_AI_MODEL)) return;
   if(!verifiedContract&&!await gatewayFundingReady(contract))return;
   const deps = productionDependencies();
   if (!deps) return;
-  return runBudgetedAi(input, contract, deps, requestId);
+  return runBudgetedAi(input, contract, {...deps,stageDraft}, requestId);
 }
