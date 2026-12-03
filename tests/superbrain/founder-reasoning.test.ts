@@ -1,6 +1,6 @@
 import {expect,it,vi,afterEach} from 'vitest';
 import {founderBrief} from '../../lib/superbrain/founder-brain';
-import {reasoningInput,validatedReasoning,reasonFounder} from '../../lib/superbrain/founder-reasoning';
+import {reasoningInput,validatedReasoning,reasonFounder,founderOutputSchema} from '../../lib/superbrain/founder-reasoning';
 afterEach(()=>vi.unstubAllEnvs());
 const brief=()=>founderBrief({enquiries:[{id:'e',listing_id:'l',status:'new',message:'PRIVATE_MESSAGE',owner_id:'PRIVATE_OWNER'}],health:[{value:'PRIVATE_HEALTH'}]},[],Date.parse('2026-12-02T00:00:00Z'));
 it('uses stable daily evidence identity and excludes raw customer/family records',()=>{
@@ -34,4 +34,10 @@ it('grounds organic preparation in checked public programme facts without leakin
  const b=founderBrief({},[{id:'minisport-explorers-1',name:'Explorers',provider:'MiniSport Singapore',is_active:true,trial_price:999,location:'Singapore'}],Date.parse('2026-12-03T00:00:00Z'));
  const organic=b.priorities.find(p=>p.kind==='organic-production')!;expect(organic.evidence.some(e=>e.fact.includes('ages 4–6'))).toBe(true);
  expect(JSON.stringify(reasoningInput(b))).not.toContain('999');expect(JSON.stringify(reasoningInput(b))).toContain('current availability are not verified');
+});
+
+it('forces a campaign object and null generic draft when the eligible work is organic production',()=>{
+ const schema=founderOutputSchema(reasoningInput(founderBrief({})).priorities) as any;
+ expect(schema.properties.campaign.type).toBe('object');expect(schema.properties.draft.type).toBe('null');
+ expect(schema.properties.campaign.properties.shots.minItems).toBe(3);expect(schema.additionalProperties).toBe(false);
 });

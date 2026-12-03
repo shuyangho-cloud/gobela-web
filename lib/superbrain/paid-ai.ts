@@ -1,7 +1,7 @@
 import {refreshGatewayQuote} from './gateway-quote';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { createGateway, generateText } from 'ai';
+import { createGateway, generateText, Output, jsonSchema } from 'ai';
 
 /** Server-owned pricing/routing/FX evidence. No default prices or inferred approval. */
 export type AiCostContract = {
@@ -10,7 +10,8 @@ export type AiCostContract = {
   maximumUsdMicros: number; sgdCentsPerUsdCeiling: number;
   maximumInputBytes: number; maximumOutputTokens: number;
 };
-type Input = { system: string; prompt: string; maxOutputTokens: number };
+export type AiTextInput = { system: string; prompt: string; maxOutputTokens: number; outputSchema?:Parameters<typeof jsonSchema>[0] };
+type Input=AiTextInput;
 type Billing = { id: string; model: string; providerName: string; totalCost: number; isByok: boolean; createdAt: string };
 export type PaidAiDependencies = {
   reserve(id: string, cents: number, contract: AiCostContract): Promise<boolean>;
@@ -43,7 +44,7 @@ export function parseAiCostContract(raw: string | undefined, model: string | und
 export async function runBudgetedAi(input: Input, contract: AiCostContract, deps: PaidAiDependencies, id: string = randomUUID()): Promise<string | undefined> {
   // Revalidate at the actual spending boundary, even when a caller retained an old contract.
   if (!parseAiCostContract(JSON.stringify(contract), contract.model) ||
-    Buffer.byteLength(input.system, 'utf8') + Buffer.byteLength(input.prompt, 'utf8') > contract.maximumInputBytes ||
+    Buffer.byteLength(input.system, 'utf8') + Buffer.byteLength(input.prompt, 'utf8') + Buffer.byteLength(input.outputSchema?JSON.stringify(input.outputSchema):'','utf8') > contract.maximumInputBytes ||
     !positiveInt(input.maxOutputTokens, contract.maximumOutputTokens)) return;
   const reserved = Math.ceil(contract.maximumUsdMicros * contract.sgdCentsPerUsdCeiling / 1000000);
   try {
@@ -145,8 +146,10 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
     noteReceipt: async (id, receipt) => { await rpc('gb_budget_note_receipt', {request_id:id, provider_receipt:receipt}); },
     settle: async (id, usdMicros, receipt, billedAt) => { await rpc('gb_budget_settle_ai', {request_id:id, usd_micros:usdMicros, provider_receipt:receipt, billed_at:billedAt}); },
     generate: async (input, contract) => {
+      const {outputSchema,...textInput}=input;
       const result = await generateText({
-        model: boundedGateway(contract.model), ...input,
+        model: boundedGateway(contract.model), ...textInput,
+        ...(outputSchema?{output:Output.object({schema:jsonSchema(outputSchema)})}:{}),
         maxRetries: 0, abortSignal: AbortSignal.timeout(12000),
         providerOptions: {gateway: {only:[contract.provider], models:[], zeroDataRetention:true, disallowPromptTraining:true}},
       });
