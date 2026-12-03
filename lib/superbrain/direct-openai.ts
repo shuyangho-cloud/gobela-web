@@ -1,17 +1,17 @@
 import {randomUUID} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
-import {parseAiCostContract,type AiCostContract} from './paid-ai';
-type Input={system:string;prompt:string;maxOutputTokens:number};
+import {parseAiCostContract,type AiCostContract,type AiTextInput} from './paid-ai';
+type Input=AiTextInput;
 type Dependencies={reserve:(id:string,c:AiCostContract)=>Promise<boolean>;record:(id:string,receipt:Record<string,unknown>)=>Promise<void>;fetch:typeof fetch};
 /** Reuse the existing provider account, never its public chat route or fallback chain.
  * Direct API usage is not an invoice. Keep the entire maximum reservation held
  * until independently reconciled; never invent a Gateway receipt or free call. */
 export async function runDirectOpenAi(input:Input,contract:AiCostContract,key:string,deps:Dependencies,id:string=randomUUID()){
  if(!parseAiCostContract(JSON.stringify(contract),contract.model)||contract.provider!=='openai'||!/^openai\/(gpt-4o-mini|gpt-4\.1-mini)$/.test(contract.model)||!key||
-  Buffer.byteLength(input.system)+Buffer.byteLength(input.prompt)>contract.maximumInputBytes||!Number.isInteger(input.maxOutputTokens)||input.maxOutputTokens<1||input.maxOutputTokens>contract.maximumOutputTokens)return;
+  Buffer.byteLength(input.system)+Buffer.byteLength(input.prompt)+Buffer.byteLength(input.outputSchema?JSON.stringify(input.outputSchema):'')>contract.maximumInputBytes||!Number.isInteger(input.maxOutputTokens)||input.maxOutputTokens<1||input.maxOutputTokens>contract.maximumOutputTokens)return;
  try{
   if(!await deps.reserve(id,contract)||!parseAiCostContract(JSON.stringify(contract),contract.model))return;
-  const response=await deps.fetch('https://api.openai.com/v1/chat/completions',{method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model:contract.model.slice(7),messages:[{role:'system',content:input.system},{role:'user',content:input.prompt}],max_completion_tokens:input.maxOutputTokens,service_tier:'default',store:false,n:1})});
+  const response=await deps.fetch('https://api.openai.com/v1/chat/completions',{method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model:contract.model.slice(7),messages:[{role:'system',content:input.system},{role:'user',content:input.prompt}],max_completion_tokens:input.maxOutputTokens,service_tier:'default',store:false,n:1,...(input.outputSchema?{response_format:{type:'json_schema',json_schema:{name:'gobela_internal_work',strict:true,schema:input.outputSchema}}}:{})})});
   if(!response.ok)return;
   const result=await response.json();
   if(typeof result.id!=='string'||!/^chatcmpl-[A-Za-z0-9_-]{1,180}$/.test(result.id))return;
@@ -45,7 +45,7 @@ export function directQuoteCovered(raw:string|undefined,c:AiCostContract,input:I
  try{const p=JSON.parse(raw??'');const reviewed=Date.parse(p.reviewedAt),expiry=Date.parse(p.expiresAt);
   if(p.model!==c.model||!Number.isFinite(reviewed)||reviewed>now||!Number.isFinite(expiry)||expiry<=now||expiry-reviewed>86400000||typeof p.evidence!=='string'||!p.evidence.trim()||p.evidence.length>500||
    ![p.inputUsdMicrosPerMillion,p.outputUsdMicrosPerMillion].every(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000000))return false;
-  const tokens=Buffer.byteLength(input.system)+Buffer.byteLength(input.prompt)+512;
+  const tokens=Buffer.byteLength(input.system)+Buffer.byteLength(input.prompt)+Buffer.byteLength(input.outputSchema?JSON.stringify(input.outputSchema):'')+512;
   const numerator=tokens*p.inputUsdMicrosPerMillion+input.maxOutputTokens*p.outputUsdMicrosPerMillion;
   return Number.isSafeInteger(numerator)&&Math.ceil(numerator/1000000)<=c.maximumUsdMicros;
  }catch{return false;}

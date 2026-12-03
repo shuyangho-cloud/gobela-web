@@ -29,3 +29,9 @@ it('rejects stale pricing, free-credit assumptions and underfunded maximum quote
  expect(directQuoteCovered(JSON.stringify({...pricing,inputUsdMicrosPerMillion:0}),contract,input)).toBe(false);
  expect(directQuoteCovered(JSON.stringify({...pricing,expiresAt:new Date(Date.now()-1).toISOString()}),contract,input)).toBe(false);
 });
+it('enforces the same structured response contract while retaining direct privacy and size guards',async()=>{
+ const d=deps(),schema={type:'object' as const,properties:{caption:{type:'string' as const}},required:['caption'],additionalProperties:false};
+ await runDirectOpenAi({...input,outputSchema:schema},c(),'fixture-only',d);
+ const [,init]=d.fetch.mock.calls[0] as unknown as [string,RequestInit];expect(JSON.parse(init.body as string)).toMatchObject({store:false,response_format:{type:'json_schema',json_schema:{strict:true,schema}}});
+ const oversized=deps();await runDirectOpenAi({...input,outputSchema:{...schema,description:'x'.repeat(1100)}},c(),'fixture-only',oversized);expect(oversized.reserve).not.toHaveBeenCalled();
+});

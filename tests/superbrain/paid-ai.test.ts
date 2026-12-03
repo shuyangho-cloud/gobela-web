@@ -86,3 +86,8 @@ it('stages only privacy-confirmed nonempty output after its receipt is recorded 
  const denied=dependencies();denied.deps.generate=vi.fn(async()=>({text:'',generationId:'gen_withheld'}));denied.deps.stageDraft=vi.fn();
  await runBudgetedAi(input,contract(),denied.deps);expect(denied.deps.stageDraft).not.toHaveBeenCalled();
 });
+
+it('includes enforced schema bytes in the input reservation bound',async()=>{
+ const {deps}=dependencies();
+ expect(await runBudgetedAi({...input,outputSchema:{type:'object',description:'x'.repeat(1100)}},contract(),deps)).toBeUndefined();expect(deps.reserve).not.toHaveBeenCalled();
+});
