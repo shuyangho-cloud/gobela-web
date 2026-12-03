@@ -20,3 +20,12 @@ it('accepts a finished draft only for a current supplied priority and retains so
 it('does not pretend rules are live model output when AI is disabled',async()=>{
  vi.stubEnv('SUPERBRAIN_AI_ENABLED','false');expect(await reasonFounder(brief(),'founder')).toBeUndefined();
 });
+
+it('requires finished caption, visual shots and checks for organic campaign preparation',()=>{
+ const b=founderBrief({}),source=b.priorities.find(p=>p.kind==='organic-production')!;
+ const base={priority_key:source.key,why:'Prepare a useful organic pilot.',steps:['Review the source claims.']};
+ expect(validatedReasoning(JSON.stringify({...base,draft:'Focus on finalizing the packet and verify the media.'}),b)).toBeUndefined();
+ const campaign={caption:'Make room for a small family adventure. Explore GoBela and confirm current details before booking.',shots:['Mother closes her notebook; daughter waits by the door with her backpack.','Father lifts the backpack; match cut into the approved family sharing an activity.','The family walks into afternoon light; a clean logo and discovery call to action appear.'],release_checks:['Review source claims.','Approve exact media and copy.','Keep publishing off until approved.']};
+ const prepared=validatedReasoning(JSON.stringify({...base,campaign}),b)!;expect(prepared.prepared_artifacts.map(a=>a.title)).toEqual(['Campaign caption','Shot-by-shot storyboard','Release checks']);expect(prepared.evidence).toEqual(source.evidence);
+ expect(validatedReasoning(JSON.stringify({...base,campaign:{...campaign,shots:[]}}),b)).toBeUndefined();
+});
