@@ -1,3 +1,4 @@
+import {refreshGatewayQuote} from './gateway-quote';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { createGateway, generateText } from 'ai';
@@ -143,10 +144,27 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
     billing: generationId => boundedGateway.getGenerationInfo({id:generationId}),
   };
 }
-export async function budgetedAiText(input: Input, requestId?:string): Promise<string | undefined> {
+export async function gatewayFundingReady(contract:AiCostContract,readCredits?:()=>Promise<{balance:string}>):Promise<boolean>{
+ try{
+  const read=readCredits??(()=>createGateway({fetch:(url,init)=>fetch(url,{...init,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)})}).getCredits());
+  const credits=await read(),balance=Number(credits.balance);
+  return Number.isFinite(balance)&&balance>=contract.maximumUsdMicros/1e6;
+ }catch{return false;}
+}
+export async function configuredGatewayContract(env:NodeJS.ProcessEnv=process.env,now=Date.now()):Promise<AiCostContract|undefined>{
+ if(env.SUPERBRAIN_AI_AUTO_QUOTE_ENABLED!=='true')return parseAiCostContract(env.SUPERBRAIN_AI_COST_CONTRACT,env.SUPERBRAIN_AI_MODEL,now);
+ try{
+  const reviewed=Date.parse(JSON.parse(env.SUPERBRAIN_AI_COST_CONTRACT??'').reviewedAt);
+  if(!Number.isFinite(reviewed)||reviewed>now)return;
+  const policy=parseAiCostContract(env.SUPERBRAIN_AI_COST_CONTRACT,env.SUPERBRAIN_AI_MODEL,reviewed);
+  return policy?refreshGatewayQuote(policy,fetch,now):undefined;
+ }catch{return;}
+}
+export async function budgetedAiText(input: Input, requestId?:string,verifiedContract?:AiCostContract): Promise<string | undefined> {
   if (process.env.SUPERBRAIN_AI_ENABLED !== 'true') return;
-  const contract = parseAiCostContract(process.env.SUPERBRAIN_AI_COST_CONTRACT, process.env.SUPERBRAIN_AI_MODEL);
-  if (!contract) return;
+  const contract = verifiedContract??await configuredGatewayContract();
+  if (!contract||!parseAiCostContract(JSON.stringify(contract),process.env.SUPERBRAIN_AI_MODEL)) return;
+  if(!verifiedContract&&!await gatewayFundingReady(contract))return;
   const deps = productionDependencies();
   if (!deps) return;
   return runBudgetedAi(input, contract, deps, requestId);
