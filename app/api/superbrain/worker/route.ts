@@ -11,8 +11,8 @@ export async function GET(request:Request){
  if(new URL(request.url).searchParams.get('diagnostic')==='gateway'){
   try{
    const gateway=createGateway({fetch:(url,init)=>fetch(url,{...init,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)})});
-   await gateway.getCredits();
-   return Response.json({gateway:'authenticated',generation_attempted:false},{headers:{'Cache-Control':'no-store'}});
+   const credits=await gateway.getCredits();
+   return Response.json({gateway:'authenticated',funded_for_bounded_request:Number.isFinite(Number(credits.balance))&&Number(credits.balance)>=0.02,generation_attempted:false},{headers:{'Cache-Control':'no-store'}});
   }catch(error){
    const e=error as {name?:unknown;statusCode?:unknown};
    return Response.json({gateway:'unavailable',error_type:typeof e.name==='string'?e.name.slice(0,80):'Unknown',status:typeof e.statusCode==='number'?e.statusCode:null,generation_attempted:false},{status:503,headers:{'Cache-Control':'no-store'}});

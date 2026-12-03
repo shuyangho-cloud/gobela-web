@@ -3,7 +3,7 @@ import {workerTick} from '../../lib/superbrain/brain-worker';
 import {founderBrief} from '../../lib/superbrain/founder-brain';
 import {reasoningInput} from '../../lib/superbrain/founder-reasoning';
 import {GET} from '../../app/api/superbrain/worker/route';
-const {credits}=vi.hoisted(()=>({credits:vi.fn(async()=>({}))}));
+const {credits}=vi.hoisted(()=>({credits:vi.fn(async()=>({balance:'0.00'}))}));
 vi.mock('ai',()=>({createGateway:()=>({getCredits:credits})}));
 afterEach(()=>{vi.unstubAllEnvs();credits.mockReset();});
 function deps(){const brief=founderBrief({}),request=reasoningInput(brief);return {context:vi.fn(async()=>({brief,actor:'founder',saved:undefined as unknown})),operation:vi.fn(async(op:string):Promise<any>=>op==='claim'?{id:request.id,job_key:request.key,lease:'lease'}:{}),reason:vi.fn(async()=>({...brief.priorities[0],id:request.id,key:request.key})),ready:()=>true};}
@@ -30,7 +30,8 @@ it('diagnoses Gateway authentication without generation or a budget reservation'
  const url='https://test/api/superbrain/worker?diagnostic=gateway';
  expect((await GET(new Request(url))).status).toBe(401);expect(credits).not.toHaveBeenCalled();
  const req=()=>new Request(url,{headers:{authorization:'Bearer '+'s'.repeat(32)}});
- expect(await (await GET(req())).json()).toEqual({gateway:'authenticated',generation_attempted:false});
+ expect(await (await GET(req())).json()).toEqual({gateway:'authenticated',funded_for_bounded_request:false,generation_attempted:false});
+ credits.mockResolvedValueOnce({balance:'1.00'});expect((await (await GET(req())).json()).funded_for_bounded_request).toBe(true);
  credits.mockRejectedValueOnce(Object.assign(new Error('private response must not leak'),{name:'GatewayAuthenticationError',statusCode:401}));
  const response=await GET(req());expect(response.status).toBe(503);expect(await response.json()).toEqual({gateway:'unavailable',error_type:'GatewayAuthenticationError',status:401,generation_attempted:false});
 });
