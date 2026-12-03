@@ -3,9 +3,10 @@ import {workerTick,assignedWorkerBrief} from '../../lib/superbrain/brain-worker'
 import {founderBrief} from '../../lib/superbrain/founder-brain';
 import {reasoningInput} from '../../lib/superbrain/founder-reasoning';
 import {GET} from '../../app/api/superbrain/worker/route';
-const {credits}=vi.hoisted(()=>({credits:vi.fn(async()=>({balance:'0.00'}))}));
+const {credits,billing}=vi.hoisted(()=>({credits:vi.fn(async()=>({balance:'0.00'})),billing:vi.fn()}));
+vi.mock('../../lib/superbrain/paid-ai',async original=>({...await original<typeof import('../../lib/superbrain/paid-ai')>(),reconcileStoredAiBilling:billing}));
 vi.mock('ai',()=>({createGateway:()=>({getCredits:credits})}));
-afterEach(()=>{vi.unstubAllEnvs();credits.mockReset();});
+afterEach(()=>{vi.unstubAllEnvs();credits.mockReset();billing.mockReset();});
 function deps(){const brief=founderBrief({}),request=reasoningInput(brief);return {context:vi.fn(async()=>({brief,actor:'founder',saved:undefined as unknown})),operation:vi.fn(async(op:string):Promise<any>=>op==='claim'?{id:request.id,job_key:request.key,lease:'lease'}:{}),reason:vi.fn(async()=>({...brief.priorities[0],id:request.id,key:request.key})),ready:()=>true};}
 it('checkpoints generation before the model and persists its internal result',async()=>{
  const d=deps();expect((await workerTick(d)).state).toBe('prepared');expect(d.operation.mock.calls.map(c=>c[0])).toEqual(['enqueue','claim','generating','complete']);
@@ -41,4 +42,12 @@ it('leaves partner onboarding outside the assigned scheduled work and idles with
  const partner={...base.brief.priorities[0],section:'partners'};
  const scoped=assignedWorkerBrief({...base.brief,priorities:[partner]});expect(scoped.priorities).toEqual([]);
  d.context.mockResolvedValue({...base,brief:scoped});expect((await workerTick(d)).state).toBe('idle');expect(d.reason).not.toHaveBeenCalled();expect(d.operation).not.toHaveBeenCalled();
+});
+
+it('reconciles delayed billing with generation paused and never calls the model diagnostic',async()=>{
+ vi.stubEnv('CRON_SECRET','s'.repeat(32));vi.stubEnv('VERCEL_ENV','production');vi.stubEnv('SUPERBRAIN_WORKER_ENABLED','true');vi.stubEnv('SUPERBRAIN_AI_ENABLED','false');
+ const url='https://test/api/superbrain/worker?diagnostic=billing';
+ expect((await GET(new Request(url))).status).toBe(401);expect(billing).not.toHaveBeenCalled();
+ billing.mockResolvedValue({settled:1,unresolved:0});const req=new Request(url,{headers:{authorization:'Bearer '+'s'.repeat(32)}});
+ expect(await (await GET(req)).json()).toEqual({settled:1,unresolved:0,generation_attempted:false});expect(credits).not.toHaveBeenCalled();
 });
