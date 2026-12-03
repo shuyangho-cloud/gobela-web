@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {parseAiCostContract, runBudgetedAi, budgetedAiText, type AiCostContract, type PaidAiDependencies} from '../../lib/superbrain/paid-ai';
+import {waitForBillingReceipt, parseAiCostContract, runBudgetedAi, budgetedAiText, type AiCostContract, type PaidAiDependencies} from '../../lib/superbrain/paid-ai';
 const contract=():AiCostContract=>({version:1,model:'provider/model',provider:'provider',evidence:'Reviewed fixture pricing/routing/FX evidence; not live configuration',reviewedAt:new Date(Date.now()-1000).toISOString(),expiresAt:new Date(Date.now()+3600000).toISOString(),maximumUsdMicros:10000,sgdCentsPerUsdCeiling:150,maximumInputBytes:1000,maximumOutputTokens:600});
 const input={system:'Guide',prompt:'Find an activity',maxOutputTokens:250};
 function dependencies(){
@@ -68,4 +68,21 @@ it('does not spend if the quote expires while waiting for the database permit',a
  deps.reserve=vi.fn(async()=>{vi.spyOn(Date,'now').mockReturnValue(Date.parse(c.expiresAt)+1);return true;});
  expect(await runBudgetedAi(input,c,deps)).toBeUndefined();
  expect(deps.generate).not.toHaveBeenCalled();
+});
+
+it('waits for asynchronously ingested billing only and stops on other errors or its bounded deadline',async()=>{
+ const missing=Object.assign(new Error('not ingested'),{statusCode:404});let clock=0;
+ const read=vi.fn().mockRejectedValueOnce(missing).mockRejectedValueOnce(missing).mockResolvedValue({id:'gen_ready'});
+ const sleep=vi.fn(async(ms:number)=>{clock+=ms;});expect(await waitForBillingReceipt(read,sleep,()=>clock)).toEqual({id:'gen_ready'});expect(read).toHaveBeenCalledTimes(3);expect(sleep).toHaveBeenCalledTimes(2);
+ const denied=vi.fn().mockRejectedValue(Object.assign(new Error('denied'),{statusCode:403}));await expect(waitForBillingReceipt(denied,sleep,()=>clock)).rejects.toThrow('denied');expect(denied).toHaveBeenCalledTimes(1);
+ const absent=vi.fn().mockRejectedValue(missing);await expect(waitForBillingReceipt(absent,sleep,()=>clock)).rejects.toThrow('not ingested');expect(absent.mock.calls.length).toBeLessThanOrEqual(10);
+});
+
+it('stages only privacy-confirmed nonempty output after its receipt is recorded and before billing',async()=>{
+ const {deps,calls}=dependencies();deps.stageDraft=vi.fn(async()=>{calls.push('stage');});
+ deps.billing=vi.fn(async()=>{calls.push('billing');throw new Error('not yet ingested');});
+ expect(await runBudgetedAi(input,contract(),deps,'request-id')).toBeUndefined();
+ expect(calls).toEqual(['reserve','generate','note','stage','billing']);expect(deps.stageDraft).toHaveBeenCalledWith('request-id','Verified summary','gateway:gen_test');
+ const denied=dependencies();denied.deps.generate=vi.fn(async()=>({text:'',generationId:'gen_withheld'}));denied.deps.stageDraft=vi.fn();
+ await runBudgetedAi(input,contract(),denied.deps);expect(denied.deps.stageDraft).not.toHaveBeenCalled();
 });
