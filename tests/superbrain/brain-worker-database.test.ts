@@ -8,7 +8,7 @@ const call=async(op:string,args:unknown={})=>(await db.query<{r:any}>('select pu
 beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 create schema gb_private;grant usage on schema gb_private to service_role;create table gb_private.budget_reservations(id uuid primary key,category text,pending_receipt text,receipt text,actual_cents integer,billed_usd_micros bigint);
 create table gb_founders(user_id uuid primary key);insert into gb_founders values('${owner}');
-create table gb_control(id boolean primary key,paused boolean);insert into gb_control values(true,false);
+create table gb_control(id boolean primary key,paused boolean);insert into gb_control values(true,true);
 create table gb_tasks(id uuid primary key,title text,status text);
 create table gb_decisions(id uuid primary key,decision_key text unique,title text,proposal jsonb,state text,task_id uuid,note text);
 create table gb_audit(actor_id uuid,entity_id uuid,event text,details jsonb);
