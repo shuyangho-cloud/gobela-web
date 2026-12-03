@@ -7,7 +7,9 @@ type Job={id:string;job_key:string;owner_id:string;lease:string;status:string;ph
 type Dependencies={context:()=>Promise<{brief:FounderBrief;actor:string;saved?:unknown}>;operation:(op:string,args:Record<string,unknown>)=>Promise<any>;reason:(b:FounderBrief,actor:string)=>Promise<Priority|undefined>;ready:()=>boolean};
 /** One bounded durable job per invocation. No polling, provider retry or external channel tools. */
 export async function workerTick(deps:Dependencies){
- const context=await deps.context(),request=reasoningInput(context.brief);
+ const context=await deps.context();
+ if(!context.brief.priorities.length)return {state:'idle',reason:'No internal work in the assigned scope'};
+ const request=reasoningInput(context.brief);
  await deps.operation('enqueue',{id:request.id,key:request.key,owner_id:context.actor});
  const job:Job&{idle?:boolean;paused?:boolean}=await deps.operation('claim',{});
  if(job.idle||job.paused)return {state:job.paused?'paused':'idle'};
@@ -31,6 +33,10 @@ export function workerAiReady(env:NodeJS.ProcessEnv=process.env,now=Date.now()){
  if(env.SUPERBRAIN_AI_TRANSPORT==='openai-direct')return !!env.OPENAI_API_KEY&&!!env.SUPERBRAIN_OPENAI_PRIVACY_EVIDENCE&&Date.parse(env.SUPERBRAIN_OPENAI_ZDR_VERIFIED_UNTIL??'')>now&&!!env.SUPERBRAIN_OPENAI_DIRECT_PRICING;
  return !env.SUPERBRAIN_AI_TRANSPORT||env.SUPERBRAIN_AI_TRANSPORT==='gateway';
 }
+export function assignedWorkerBrief(brief:FounderBrief):FounderBrief {
+ const priorities=brief.priorities.filter(p=>p.section==='marketing'||p.section==='payments');
+ return {...brief,priorities,headline:priorities[0]?.title??'No internal work in the assigned scope',recommendation:priorities[0]?.recommendation??'Await new evidence in marketing or payment monitoring.'};
+}
 export async function productionWorkerTick(){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key)throw new Error('Worker configuration unavailable');
@@ -43,7 +49,7 @@ export async function productionWorkerTick(){
   ]);
   if(error||founders?.length!==1||applications.error)throw new Error('Verified sole founder and business inputs required');
   // Intake metadata only. No names, descriptions, contacts or uploaded private files.
-  const brief=founderBrief({...context.records,applications:applications.data??[]},context.canonical,Date.now(),'Scheduled business review — bounded records, no private family context');
+  const brief=assignedWorkerBrief(founderBrief({...context.records,applications:applications.data??[]},context.canonical,Date.now(),'Scheduled internal marketing/payment review; partner onboarding and recovery are owned separately'));
   return {actor:founders[0].user_id,brief,saved:context.records.decisions.find(d=>d.decision_key===reasoningInput(brief).key)};
  }});
 }

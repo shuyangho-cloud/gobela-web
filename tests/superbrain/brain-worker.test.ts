@@ -1,5 +1,5 @@
 import {expect,it,vi,afterEach} from 'vitest';
-import {workerTick} from '../../lib/superbrain/brain-worker';
+import {workerTick,assignedWorkerBrief} from '../../lib/superbrain/brain-worker';
 import {founderBrief} from '../../lib/superbrain/founder-brain';
 import {reasoningInput} from '../../lib/superbrain/founder-reasoning';
 import {GET} from '../../app/api/superbrain/worker/route';
@@ -34,4 +34,11 @@ it('diagnoses Gateway authentication without generation or a budget reservation'
  credits.mockResolvedValueOnce({balance:'1.00'});expect((await (await GET(req())).json()).funded_for_bounded_request).toBe(true);
  credits.mockRejectedValueOnce(Object.assign(new Error('private response must not leak'),{name:'GatewayAuthenticationError',statusCode:401}));
  const response=await GET(req());expect(response.status).toBe(503);expect(await response.json()).toEqual({gateway:'unavailable',error_type:'GatewayAuthenticationError',status:401,generation_attempted:false});
+});
+
+it('leaves partner onboarding outside the assigned scheduled work and idles without model calls',async()=>{
+ const d=deps(),base=await d.context();
+ const partner={...base.brief.priorities[0],section:'partners'};
+ const scoped=assignedWorkerBrief({...base.brief,priorities:[partner]});expect(scoped.priorities).toEqual([]);
+ d.context.mockResolvedValue({...base,brief:scoped});expect((await workerTick(d)).state).toBe('idle');expect(d.reason).not.toHaveBeenCalled();expect(d.operation).not.toHaveBeenCalled();
 });
