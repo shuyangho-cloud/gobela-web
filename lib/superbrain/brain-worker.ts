@@ -2,9 +2,9 @@ import {createClient} from '@supabase/supabase-js';
 import {businessContext} from './business-context';
 import {founderBrief,type FounderBrief,type Priority} from './founder-brain';
 import {reasonFounder,reasoningInput} from './founder-reasoning';
-import {parseAiCostContract} from './paid-ai';
+import {parseAiCostContract,configuredGatewayContract,gatewayFundingReady,type AiCostContract} from './paid-ai';
 type Job={id:string;job_key:string;owner_id:string;lease:string;status:string;phase:string};
-type Dependencies={context:()=>Promise<{brief:FounderBrief;actor:string;saved?:unknown}>;operation:(op:string,args:Record<string,unknown>)=>Promise<any>;reason:(b:FounderBrief,actor:string)=>Promise<Priority|undefined>;ready:()=>boolean};
+type Dependencies={context:()=>Promise<{brief:FounderBrief;actor:string;saved?:unknown}>;operation:(op:string,args:Record<string,unknown>)=>Promise<any>;reason:(b:FounderBrief,actor:string)=>Promise<Priority|undefined>;ready:()=>boolean|Promise<boolean>};
 /** One bounded durable job per invocation. No polling, provider retry or external channel tools. */
 export async function workerTick(deps:Dependencies){
  const context=await deps.context();
@@ -16,7 +16,7 @@ export async function workerTick(deps:Dependencies){
  const lease={id:job.id,lease:job.lease};
  if(job.job_key!==request.key){await deps.operation('superseded',lease);return {state:'superseded',job_id:job.id};}
  if(context.saved){await deps.operation('reuse',lease);return {state:'reused',job_id:job.id};}
- if(!deps.ready()){await deps.operation('blocked',{...lease,reason:'AI configuration, account privacy, pricing evidence or budget activation requires verification'});return {state:'blocked',job_id:job.id};}
+ if(!await deps.ready()){await deps.operation('blocked',{...lease,reason:'AI configuration, Gateway funding, account privacy, pricing evidence or budget activation requires verification'});return {state:'blocked',job_id:job.id};}
  await deps.operation('generating',lease);// Persist before any possible paid call.
  try{
   const proposal=await deps.reason(context.brief,context.actor);
@@ -42,7 +42,12 @@ export async function productionWorkerTick(){
  if(!url||!key)throw new Error('Worker configuration unavailable');
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
  const operation=async(op:string,args:Record<string,unknown>)=>{const {data,error}=await db.rpc('gb_brain_job',{op,args}).abortSignal(AbortSignal.timeout(5000));if(error||!data)throw new Error('Worker checkpoint unavailable');return data;};
- return workerTick({operation,reason:reasonFounder,ready:()=>workerAiReady(),context:async()=>{
+ let contract:AiCostContract|undefined;
+ return workerTick({operation,reason:(brief,actor)=>reasonFounder(brief,actor,contract),ready:async()=>{
+  if(process.env.SUPERBRAIN_AI_TRANSPORT==='openai-direct')return workerAiReady();
+  if(process.env.SUPERBRAIN_AI_ENABLED!=='true')return false;
+  contract=await configuredGatewayContract();return !!contract&&await gatewayFundingReady(contract);
+ },context:async()=>{
   const [{data:founders,error},context,applications]=await Promise.all([
    db.from('gb_founders').select('user_id').limit(2),businessContext(db),
    db.from('partner_applications').select('id,status,created_at').eq('status','pending').order('created_at',{ascending:false}).limit(100),
