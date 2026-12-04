@@ -50,3 +50,9 @@ it('returns fixed rejection labels without echoing model content',()=>{
  const reason=reasoningRejection(raw,b);expect(reason).toContain('discovery link missing');expect(reason).toContain('outside the approved');expect(reason).not.toMatch(/PRIVATE/);
  expect(reasoningRejection('PRIVATE_MALFORMED',b)).toBe('Invalid JSON');
 });
+
+it('keeps an explicit approved-family storyboard short and puts cast exclusions in release checks',()=>{
+ const b=founderBrief({}),source=b.priorities.find(p=>p.kind==='organic-production')!;
+ const campaign={caption:'Less planning. More time together. Discover family activity ideas at gobela.sg; confirm current details with the provider.',shots:['Mother closes her planner; daughter lifts her backpack. A warm push-in catches their shared smile.','Father zips the backpack. Match cut to a ball landing in the daughter’s hands in an empty neutral space.','Mother, father and daughter share the ball. The camera settles on their smile; the official transparent logo closes the film.'],release_checks:['Only the approved family; no other children or parents in the background.','Confirm source dates and current details before any external claim.','Approve exact film, music and caption before publishing.']};
+ expect(validatedReasoning(JSON.stringify({priority_key:source.key,why:'A concrete family story makes discovery easier.',steps:['Review the illustrative film.','Confirm source details.'],campaign,draft:null}),b)?.prepared_artifacts).toHaveLength(3);
+});
