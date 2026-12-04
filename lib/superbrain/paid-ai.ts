@@ -135,7 +135,7 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
   };
   const boundedGateway = createGateway({fetch: (url, init) => fetch(url, {
     ...init, cache:'no-store', redirect:'error',
-    signal:AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(8000)]),
+    signal:AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(20000)]),
   })});
   return {
     pending: async(cursor)=>rpc('gb_budget_pending_ai',{after_id:cursor??null}),
@@ -150,7 +150,7 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
       const result = await generateText({
         model: boundedGateway(contract.model), ...textInput,
         ...(outputSchema?{output:Output.object({schema:jsonSchema(outputSchema)})}:{}),
-        maxRetries: 0, abortSignal: AbortSignal.timeout(12000),
+        maxRetries: 0, abortSignal: AbortSignal.timeout(25000),
         providerOptions: {gateway: {only:[contract.provider], models:[], zeroDataRetention:true, disallowPromptTraining:true}},
       });
       const generationId = result.providerMetadata?.gateway?.generationId;
