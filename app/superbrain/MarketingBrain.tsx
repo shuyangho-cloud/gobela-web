@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {call} from '../../lib/superbrain/browser';
 import type {marketingBriefing} from '../../lib/superbrain/marketing';
 import styles from './workspace.module.css';
+import {editorialCampaign} from '../../lib/superbrain/editorial-campaign';
 import {campaignReviewBlockers} from '../../lib/superbrain/campaign-review';
 import MarketingAssetPreview from './MarketingAssetPreview';
 import type {productionPacket} from '../../lib/superbrain/marketing-production';
@@ -36,8 +37,18 @@ export default function MarketingBrain({onPrepared}:{onPrepared:()=>Promise<void
  if(!briefing)return <section aria-busy={!error}><h2>Your marketing recommendation</h2><p role={error?'alert':'status'}>{error||'Reviewing source lessons, catalogue evidence and campaign outcomes…'}</p>{error&&<button onClick={()=>{setError('');setAttempt(value=>value+1);}}>Retry connection</button>}</section>;
  const hasPreparedCampaign=briefing.prepared_work?.some(work=>work.artifacts.some(artifact=>artifact.title==='Campaign caption')&&!campaignReviewBlockers(work.artifacts).length);
  return <section aria-label="Marketing recommendations">
-  <div className={styles.recommendation}><p className={styles.eyebrow}>SUPERBRAIN RECOMMENDS</p><h2>{hasPreparedCampaign?'Review your prepared campaign caption and storyboard next.':briefing.recommendation}</h2><p>{briefing.rationale}</p><p>Proposed campaign spend: <strong>S$0</strong>. Approve exact content and costs before external action.</p>{hasPreparedCampaign&&<a href="#superbrain-marketing-work">Review prepared copy and storyboard</a>}</div>
+  <div className={styles.recommendation}><p className={styles.eyebrow}>SUPERBRAIN RECOMMENDS</p><h2>Review the editorial campaign draft next.</h2><p>{briefing.rationale}</p><p>Proposed campaign spend: <strong>S$0</strong>. Approve exact content and costs before external action.</p><a href="#editorial-campaign-review">Review caption, storyboard and release checks</a>{hasPreparedCampaign&&<p><a href="#superbrain-marketing-work">Also review saved AI work</a></p>}</div>
   {error&&<p role="alert" className={styles.alert}>{error}</p>}{notice&&<p role="status">{notice}</p>}
+  <section id="editorial-campaign-review" className={styles.recommendation} aria-label="Editorial campaign review draft">
+   <p className={styles.eyebrow}>READY FOR YOUR REVIEW</p><h3>{editorialCampaign.title} · editorial revision</h3><p>{editorialCampaign.status}</p>
+   <p>No model call or new media generation is needed to read this draft. Final content and channel approval remain required.</p>
+   <h4>Prepared caption</h4><p>{editorialCampaign.caption}</p>
+   <h4>Shot-by-shot storyboard</h4><ol>{editorialCampaign.shots.map(shot=><li key={shot}>{shot}</li>)}</ol>
+   <h4>Checked companion activity facts</h4><p>Separate from illustrative footage; these facts do not confirm prices or current availability.</p>
+   <ul>{briefing.proposals.find(p=>p.id==='weekend-discovery')?.activity_candidates.map(item=><li key={item.legacy_id}>{item.verified_claim} <a href={item.source_url} target="_blank" rel="noreferrer">Source · checked {item.checked_at.slice(0,10)}</a></li>)}</ul>
+   <h4>Release checks</h4><ul>{editorialCampaign.checks.map(check=><li key={check}>{check}</li>)}</ul>
+   {packet&&<p>Use the saved campaign enquiry destination: <a href={packet.attribution.destination}>{packet.attribution.destination}</a>. {packet.attribution.limitation}</p>}
+  </section>
   {!!briefing.prepared_work?.length&&<section id="superbrain-marketing-work" aria-label="AI-prepared marketing work"><h3>Prepared by Superbrain</h3><p>Saved internal AI drafts. Review their source claims and exact copy before external use.</p><div className={styles.cards}>{briefing.prepared_work.map(work=><article className={styles.card} key={work.id}><h4>{campaignReviewBlockers(work.artifacts).length?'Campaign revision required':work.title}</h4>{campaignReviewBlockers(work.artifacts).map(reason=><p className={styles.alert} key={reason}>Blocked: {reason}</p>)}<p>{work.state} · {new Date(work.updated_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'})} Singapore time</p>{work.artifacts.map((artifact,index)=><div key={index}><h4>{artifact.title}</h4><p>{artifact.status}</p><p style={{whiteSpace:'pre-wrap'}}>{artifact.body}</p></div>)}</article>)}</div></section>}
   {packet?.reuse_review&&<section className={styles.recommendation} aria-label="Lowest-cost campaign recommendation"><h3>Do first: S$0 existing-footage review</h3><p>{packet.reuse_review.recommendation}</p><p>{packet.reuse_review.status}</p><p>{packet.reuse_review.format}</p><h4>Prepared caption</h4><p>{packet.reuse_review.caption}</p><p>{packet.reuse_review.next_spend}</p><details><summary>Reuse approval checks</summary><ul>{packet.reuse_review.checks.map(check=><li key={check}>{check}</li>)}</ul></details></section>}
   <div className={styles.recommendation}><h2>Prepare the first campaign for production</h2><p>Superbrain selects checked activity details, connects the approved family and logo references, and prepares shot prompts, channel copy, carousel text and an enquiry tracking link.</p><button disabled={!!busy} onClick={()=>void prepareProduction()}>{busy==='production'?'Preparing production packet…':'Prepare production packet'}</button></div>

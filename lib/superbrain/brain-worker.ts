@@ -4,7 +4,7 @@ import {founderBrief,type FounderBrief,type Priority} from './founder-brain';
 import {reasonFounder,reasoningInput} from './founder-reasoning';
 import {parseAiCostContract,configuredGatewayContract,gatewayFundingReady,type AiCostContract} from './paid-ai';
 type Job={id:string;job_key:string;owner_id:string;lease:string;status:string;phase:string};
-type Dependencies={context:()=>Promise<{brief:FounderBrief;actor:string;saved?:unknown}>;operation:(op:string,args:Record<string,unknown>)=>Promise<any>;reason:(b:FounderBrief,actor:string,stageDraft?:(proposal:Priority,receipt:string)=>Promise<void>)=>Promise<Priority|undefined>;ready:()=>boolean|Promise<boolean>};
+type Dependencies={context:()=>Promise<{brief:FounderBrief;actor:string;saved?:unknown}>;operation:(op:string,args:Record<string,unknown>)=>Promise<any>;reason:(b:FounderBrief,actor:string,stageDraft?:(proposal:Priority,receipt:string)=>Promise<void>,onRejected?:(reason:string)=>void)=>Promise<Priority|undefined>;ready:()=>boolean|Promise<boolean>};
 /** One bounded durable job per invocation. No polling, provider retry or external channel tools. */
 export async function workerTick(deps:Dependencies){
  const context=await deps.context();
@@ -19,8 +19,9 @@ export async function workerTick(deps:Dependencies){
  if(!await deps.ready()){await deps.operation('blocked',{...lease,reason:'AI configuration, Gateway funding, account privacy, pricing evidence or budget activation requires verification'});return {state:'blocked',job_id:job.id};}
  await deps.operation('generating',lease);// Persist before any possible paid call.
  try{
-  const proposal=await deps.reason(context.brief,context.actor,async(proposal,receipt)=>{await deps.operation('candidate',{...lease,proposal,provider_receipt:receipt});});
-  if(!proposal){await deps.operation('uncertain',{...lease,reason:'No verified model draft returned; inspect provider receipt and budget hold before retry'});return {state:'uncertain',job_id:job.id};}
+  let rejection:string|undefined;
+  const proposal=await deps.reason(context.brief,context.actor,async(proposal,receipt)=>{await deps.operation('candidate',{...lease,proposal,provider_receipt:receipt});},reason=>{rejection=reason;});
+  if(!proposal){await deps.operation('uncertain',{...lease,reason:rejection?`Draft rejected: ${rejection}. Check billing; no automatic regeneration.`:'No verified model draft returned; inspect provider receipt and budget hold before retry'});return {state:'uncertain',job_id:job.id};}
   await deps.operation('complete',{...lease,proposal});
   return {state:'prepared',job_id:job.id,internal_work_only:true};
  }catch{
@@ -47,7 +48,7 @@ export async function productionWorkerTick(){
  const candidates=await db.from('gb_brain_jobs').select('id').eq('status','uncertain').order('created_at').limit(10);
  if(candidates.error)throw new Error('Draft recovery inventory unavailable');
  for(const row of candidates.data??[])await operation('recover',{id:row.id});
- return workerTick({operation,reason:(brief,actor,stageDraft)=>reasonFounder(brief,actor,contract,stageDraft),ready:async()=>{
+ return workerTick({operation,reason:(brief,actor,stageDraft,onRejected)=>reasonFounder(brief,actor,contract,stageDraft,onRejected),ready:async()=>{
   if(process.env.SUPERBRAIN_AI_TRANSPORT==='openai-direct')return workerAiReady();
   if(process.env.SUPERBRAIN_AI_ENABLED!=='true')return false;
   contract=await configuredGatewayContract();return !!contract&&await gatewayFundingReady(contract);

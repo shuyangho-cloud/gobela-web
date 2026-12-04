@@ -51,3 +51,9 @@ it('reconciles delayed billing with generation paused and never calls the model 
  billing.mockResolvedValue({settled:1,unresolved:0});const req=new Request(url,{headers:{authorization:'Bearer '+'s'.repeat(32)}});
  expect(await (await GET(req)).json()).toEqual({settled:1,unresolved:0,generation_attempted:false});expect(credits).not.toHaveBeenCalled();
 });
+
+it('persists a fixed content rejection reason without automatically regenerating',async()=>{
+ const d=deps();const reason=vi.fn(async(_b:unknown,_a:string,_stage:unknown,onRejected?: (reason:string)=>void)=>{onRejected?.('GoBela discovery link missing');return undefined;});
+ expect((await workerTick({...d,reason})).state).toBe('uncertain');expect(reason).toHaveBeenCalledTimes(1);
+ const call=d.operation.mock.calls.at(-1) as unknown as [string,{reason:string}];expect(call[0]).toBe('uncertain');expect(call[1].reason).toContain('Draft rejected: GoBela discovery link missing');expect(call[1].reason).toContain('no automatic regeneration');
+});

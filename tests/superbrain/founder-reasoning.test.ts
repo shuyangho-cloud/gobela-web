@@ -1,6 +1,6 @@
 import {expect,it,vi,afterEach} from 'vitest';
 import {founderBrief} from '../../lib/superbrain/founder-brain';
-import {reasoningInput,validatedReasoning,reasonFounder,founderOutputSchema} from '../../lib/superbrain/founder-reasoning';
+import {reasoningInput,validatedReasoning,reasonFounder,founderOutputSchema,reasoningRejection} from '../../lib/superbrain/founder-reasoning';
 afterEach(()=>vi.unstubAllEnvs());
 const brief=()=>founderBrief({enquiries:[{id:'e',listing_id:'l',status:'new',message:'PRIVATE_MESSAGE',owner_id:'PRIVATE_OWNER'}],health:[{value:'PRIVATE_HEALTH'}]},[],Date.parse('2026-12-02T00:00:00Z'));
 it('uses stable daily evidence identity and excludes raw customer/family records',()=>{
@@ -42,4 +42,11 @@ it('forces a campaign object and null generic draft when the eligible work is or
  const schema=founderOutputSchema(reasoningInput(founderBrief({})).priorities) as any;
  expect(schema.properties.campaign.type).toBe('object');expect(schema.properties.draft.type).toBe('null');
  expect(schema.properties.campaign.properties.shots.minItems).toBe(3);expect(schema.additionalProperties).toBe(false);
+});
+
+it('returns fixed rejection labels without echoing model content',()=>{
+ const b=founderBrief({}),source=b.priorities.find(p=>p.kind==='organic-production')!;
+ const raw=JSON.stringify({priority_key:source.key,campaign:{caption:'PRIVATE_OUTPUT',shots:['Other children at PRIVATE_VENUE']}});
+ const reason=reasoningRejection(raw,b);expect(reason).toContain('discovery link missing');expect(reason).toContain('outside the approved');expect(reason).not.toMatch(/PRIVATE/);
+ expect(reasoningRejection('PRIVATE_MALFORMED',b)).toBe('Invalid JSON');
 });
