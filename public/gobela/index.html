@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#164f49">
+  <meta name="description" content="Discover learning, creative play and sports for curious kids with GoBela and meet Bela in interactive 3D.">
+  <title>GoBela — Let curiosity lead the way</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23164f49'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23f3bc52' stroke-width='3'/%3E%3Cpath d='M25 18h10c8 0 12 4 12 10 0 4-2 7-6 8 5 1 8 5 8 10 0 8-5 12-14 12H25V18zm9 15c4 0 6-2 6-5s-2-4-6-4h-2v9h2zm1 18c5 0 7-2 7-6s-2-6-7-6h-3v12h3z' fill='%23f3bc52' transform='translate(-3 -7) scale(.85)'/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./assets/index-CE_DCWyS.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/scene-CTwhn6eK.js">
+  <link rel="stylesheet" crossorigin href="./assets/scene-D1aVafDX.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-D6FeYcYy.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="announcement">
+    <span class="announcement-dot" aria-hidden="true"></span>
+    Singapore-born <span aria-hidden="true">·</span> Made for curious kids
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="GoBela home">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span>gobela<span class="brand-period">.</span></span>
+    </a>
+    <button class="nav-toggle icon-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open navigation">
+      <span class="icon-menu"><i data-lucide="menu" aria-hidden="true"></i></span>
+      <span class="icon-close"><i data-lucide="x" aria-hidden="true"></i></span>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+      <a href="#activities">Discover</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#story">Our story</a>
+    </nav>
+    <a class="button button-small header-cta" href="#download">Get the app <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>A little world of learning &amp; play</p>
+        <h1 id="hero-title">Let curiosity<br><em>lead the way.</em></h1>
+        <p class="hero-intro">Discover early learning, creative play and sports programmes across Singapore. Meet Bela, your friendly guide to their next big little adventure.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#activities">Find an activity <i data-lucide="arrow-down-right" aria-hidden="true"></i></a>
+          <button class="text-button" type="button" id="meet-bela"><i data-lucide="rotate-ccw" aria-hidden="true"></i> Meet Bela in 3D</button>
+        </div>
+        <ul class="hero-notes" aria-label="GoBela highlights">
+          <li><i data-lucide="check" aria-hidden="true"></i>Start with a trial</li>
+          <li><i data-lucide="check" aria-hidden="true"></i>Free to download</li>
+          <li><i data-lucide="check" aria-hidden="true"></i>Built for Singapore</li>
+        </ul>
+      </div>
+
+      <div class="scene-shell" id="bela-experience">
+        <div class="scene-topline">
+          <span class="live-label"><span aria-hidden="true"></span>Bela / 3D</span>
+          <span class="scene-status" id="scene-status" role="status">Getting Bela ready…</span>
+        </div>
+        <div class="scene-poster" id="scene-poster" aria-hidden="true">
+          <img src="./images/bela-poster.png" alt="" width="512" height="512">
+        </div>
+        <div id="bela-scene" class="bela-scene" tabindex="0" role="img" aria-label="Interactive 3D model of Bela, a cream French bulldog with a teal collar and gold tag. Drag to rotate, or use the view buttons below."></div>
+        <div class="bela-greeting" aria-hidden="true">
+          <span class="mini-tag">B</span>
+          <span><strong>Hi, I’m Bela!</strong><small>Your curiosity co-pilot</small></span>
+        </div>
+        <div class="scene-hint"><i data-lucide="move" aria-hidden="true"></i>Drag to rotate</div>
+        <div class="scene-controls" role="group" aria-label="Bela model controls">
+          <div class="view-controls" role="group" aria-label="Choose a model view">
+            <button type="button" data-view="front" aria-pressed="false">Front</button>
+            <button type="button" data-view="side" aria-pressed="false">Side</button>
+            <button type="button" data-view="back" aria-pressed="false">Back</button>
+          </div>
+          <button class="motion-toggle" id="motion-toggle" type="button" data-paused="false" aria-label="Pause Bela animation">
+            <span class="motion-pause"><i data-lucide="pause" aria-hidden="true"></i></span>
+            <span class="motion-play"><i data-lucide="play" aria-hidden="true"></i></span>
+            <span class="motion-label">Pause</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="activities section-pad" id="activities" aria-labelledby="activities-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">Find their spark</p>
+          <h2 id="activities-title">What will they love today?</h2>
+        </div>
+        <p>A song, a story, a splash, a new game. Explore interests at their pace and find a first experience that feels right for your family.</p>
+      </div>
+
+      <div class="activity-toolbar">
+        <div class="filter-group" role="group" aria-label="Filter activities by interest">
+          <button type="button" data-filter="all" aria-pressed="true">All interests</button>
+          <button type="button" data-filter="movement" aria-pressed="false">Movement</button>
+          <button type="button" data-filter="language" aria-pressed="false">Stories</button>
+          <button type="button" data-filter="creativity" aria-pressed="false">Creativity</button>
+          <button type="button" data-filter="discovery" aria-pressed="false">Discovery</button>
+        </div>
+        <span class="result-count" id="result-count" role="status">4 interests to explore</span>
+      </div>
+
+      <div class="activity-grid">
+        <article class="activity-card movement" data-category="movement">
+          <div class="activity-art" aria-hidden="true"><i data-lucide="volleyball"></i><span class="art-orbit"></span></div>
+          <div class="activity-content">
+            <span class="card-label">Move &amp; play</span>
+            <h3>Movement &amp; play</h3>
+            <p>Swimming, gymnastics and multi-sport adventures for little bundles of energy.</p>
+            <a href="https://gobela.sg" target="_blank" rel="noopener noreferrer" aria-label="Explore movement and play programmes on GoBela">Explore programmes <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+          </div>
+        </article>
+        <article class="activity-card language" data-category="language">
+          <div class="activity-art" aria-hidden="true"><i data-lucide="book-open"></i><span class="art-orbit"></span></div>
+          <div class="activity-content">
+            <span class="card-label">Words &amp; wonder</span>
+            <h3>Language &amp; stories</h3>
+            <p>Languages, storytelling and drama for new ways to express a big imagination.</p>
+            <a href="https://gobela.sg" target="_blank" rel="noopener noreferrer" aria-label="Explore language and story programmes on GoBela">Explore programmes <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+          </div>
+        </article>
+        <article class="activity-card creativity" data-category="creativity">
+          <div class="activity-art" aria-hidden="true"><i data-lucide="music-2"></i><span class="art-orbit"></span></div>
+          <div class="activity-content">
+            <span class="card-label">Make &amp; imagine</span>
+            <h3>Music &amp; creativity</h3>
+            <p>Music, dance and art that make space for rhythm, movement and self-expression.</p>
+            <a href="https://gobela.sg" target="_blank" rel="noopener noreferrer" aria-label="Explore music and creativity programmes on GoBela">Explore programmes <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+          </div>
+        </article>
+        <article class="activity-card discovery" data-category="discovery">
+          <div class="activity-art" aria-hidden="true"><i data-lucide="flask-conical"></i><span class="art-orbit"></span></div>
+          <div class="activity-content">
+            <span class="card-label">Ask &amp; explore</span>
+            <h3>Curiosity &amp; discovery</h3>
+            <p>Science, building and age-appropriate coding for children who love to ask why.</p>
+            <a href="https://gobela.sg" target="_blank" rel="noopener noreferrer" aria-label="Explore curiosity and discovery programmes on GoBela">Explore programmes <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+          </div>
+        </article>
+      </div>
+
+      <div class="bela-tip">
+        <span class="tip-tag" aria-hidden="true">B</span>
+        <div><strong>Bela’s little tip</strong><p id="bela-tip-text">Follow their energy today — the right first step is the one that makes them want to come back.</p></div>
+        <i data-lucide="sparkles" aria-hidden="true"></i>
+      </div>
+    </section>
+
+    <section class="how-it-works section-pad" id="how-it-works" aria-labelledby="how-title">
+      <div class="how-intro">
+        <p class="section-kicker light">Little steps, real discoveries</p>
+        <h2 id="how-title">A first experience can start a lifelong love.</h2>
+        <p>GoBela helps families discover meaningful learning experiences and connect with the educators and coaches behind them.</p>
+        <a class="button button-on-dark" href="#download">Start exploring <i data-lucide="arrow-down-right" aria-hidden="true"></i></a>
+      </div>
+      <ol class="steps-list">
+        <li><span class="step-number">01</span><div><h3>Explore their interests</h3><p>Browse programmes by age, area and category to find experiences that fit your child and your routine.</p></div><i data-lucide="compass" aria-hidden="true"></i></li>
+        <li><span class="step-number">02</span><div><h3>Try a first session</h3><p>Start with an introductory experience before deciding what comes next. Check each provider’s session details in the app.</p></div><i data-lucide="footprints" aria-hidden="true"></i></li>
+        <li><span class="step-number">03</span><div><h3>Grow at their pace</h3><p>Keep following the activities that spark confidence, curiosity and a genuine love of learning.</p></div><i data-lucide="sprout" aria-hidden="true"></i></li>
+      </ol>
+    </section>
+
+    <section class="story section-pad" id="story" aria-labelledby="story-title">
+      <div class="story-visual" aria-hidden="true">
+        <div class="story-ring ring-one"></div><div class="story-ring ring-two"></div>
+        <span class="story-tag">B</span>
+        <span class="story-note note-one">curiosity</span><span class="story-note note-two">confidence</span><span class="story-note note-three">joy</span>
+      </div>
+      <div class="story-copy">
+        <p class="section-kicker">Built by a Singapore dad</p>
+        <h2 id="story-title">Inspired by one dad’s search for something meaningful.</h2>
+        <p>GoBela began with a father looking for activities with his daughter. Today, it helps families discover first classes, everyday support and new interests — all in one place.</p>
+        <a class="text-link" href="https://gobela.sg" target="_blank" rel="noopener noreferrer">Read the GoBela story <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+      </div>
+    </section>
+
+    <section class="download section-pad" id="download" aria-labelledby="download-title">
+      <div class="download-card">
+        <div>
+          <p class="section-kicker">Ready when they are</p>
+          <h2 id="download-title">Their next favourite thing starts here.</h2>
+        </div>
+        <div class="download-action">
+          <p>Explore programmes, try a first class and make room for more little adventures with GoBela.</p>
+          <a class="button button-primary" href="https://gobela.sg" target="_blank" rel="noopener noreferrer">Get the GoBela app <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+          <span>Available on iOS &amp; Android · Singapore</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="#top" aria-label="Back to GoBela home"><span class="brand-mark" aria-hidden="true">B</span><span>gobela<span class="brand-period">.</span></span></a>
+    <p>Learning adventures. Everyday support.</p>
+    <nav aria-label="Footer navigation"><a href="#activities">Discover</a><a href="#how-it-works">How it works</a><a href="https://gobela.sg" target="_blank" rel="noopener noreferrer">GoBela.sg</a></nav>
+  </footer>
+
+</body>
+</html>
