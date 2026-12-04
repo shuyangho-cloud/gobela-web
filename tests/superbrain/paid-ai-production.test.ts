@@ -1,7 +1,7 @@
 import {afterEach, expect, it, vi} from 'vitest';
 const mocks=vi.hoisted(()=>({rpc:vi.fn(),generate:vi.fn(),billing:vi.fn(),gateway:vi.fn(),credits:vi.fn()}));
 vi.mock('@supabase/supabase-js',()=>({createClient:()=>({rpc:mocks.rpc})}));
-vi.mock('ai',()=>({generateText:mocks.generate,createGateway:()=>Object.assign(mocks.gateway,{getGenerationInfo:mocks.billing,getCredits:mocks.credits})}));
+vi.mock('ai',()=>({NoObjectGeneratedError:{isInstance:(e:any)=>e?.name==='AI_NoObjectGeneratedError'},generateText:mocks.generate,createGateway:()=>Object.assign(mocks.gateway,{getGenerationInfo:mocks.billing,getCredits:mocks.credits})}));
 import {budgetedAiText,reconcileStoredAiBilling} from '../../lib/superbrain/paid-ai';
 afterEach(()=>{vi.unstubAllEnvs();vi.clearAllMocks();});
 it('uses the actual server adapter for reservation, fixed routing, no SDK retries and receipt settlement',async()=>{
@@ -22,9 +22,24 @@ it('uses the actual server adapter for reservation, fixed routing, no SDK retrie
  // A successful but unconfirmed response must be withheld without losing its charge.
  mocks.generate.mockResolvedValue({text:'Unconfirmed private answer',providerMetadata:{gateway:{generationId:'gen_unconfirmed'}}});
  mocks.billing.mockResolvedValue({id:'gen_unconfirmed',model:c.model,providerName:c.provider,totalCost:0.001,isByok:false,createdAt:new Date().toISOString()});
- expect(await budgetedAiText({system:'System',prompt:'Question',maxOutputTokens:250})).toBeUndefined();
+ const withheld=vi.fn();
+ expect(await budgetedAiText({system:'System',prompt:'Question',maxOutputTokens:250},undefined,undefined,undefined,withheld)).toBeUndefined();
+ expect(withheld).toHaveBeenCalledWith('Provider privacy confirmation missing');
  expect(mocks.rpc.mock.calls.at(-1)?.[0]).toBe('gb_budget_settle_ai');
  expect(mocks.rpc.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({provider_receipt:'gateway:gen_unconfirmed',usd_micros:1000}));
+ // A failed SDK schema parse retains its final-step receipt, never raw text.
+ for(const finishReason of ['length','stop']){
+  mocks.generate.mockImplementation(async(options)=>{
+   options.onStepFinish({providerMetadata:{gateway:{generationId:'gen_bad_schema',enabledZeroDataRetention:true}},finishReason});
+   throw Object.assign(new Error('PRIVATE_MODEL_TEXT'),{name:'AI_NoObjectGeneratedError',text:'PRIVATE_MODEL_TEXT'});
+  });
+  mocks.billing.mockResolvedValue({id:'gen_bad_schema',model:c.model,providerName:c.provider,totalCost:0.001,isByok:false,createdAt:new Date().toISOString()});
+  const diagnostic=vi.fn(),stage=vi.fn();mocks.generate.mockClear();
+  expect(await budgetedAiText({system:'System',prompt:'Question',maxOutputTokens:250},undefined,undefined,stage,diagnostic)).toBeUndefined();
+  expect(mocks.generate).toHaveBeenCalledTimes(1);expect(stage).not.toHaveBeenCalled();
+  expect(diagnostic).toHaveBeenCalledWith(finishReason==='length'?'Structured output truncated at token limit':'Structured output failed schema validation');
+  expect(mocks.rpc.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({provider_receipt:'gateway:gen_bad_schema',usd_micros:1000}));
+ }
  mocks.credits.mockResolvedValue({balance:'0'});mocks.rpc.mockClear();mocks.generate.mockClear();
  expect(await budgetedAiText({system:'System',prompt:'Question',maxOutputTokens:250})).toBeUndefined();
  expect(mocks.rpc).not.toHaveBeenCalled();expect(mocks.generate).not.toHaveBeenCalled();

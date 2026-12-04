@@ -91,3 +91,10 @@ it('includes enforced schema bytes in the input reservation bound',async()=>{
  const {deps}=dependencies();
  expect(await runBudgetedAi({...input,outputSchema:{type:'object',description:'x'.repeat(1100)}},contract(),deps)).toBeUndefined();expect(deps.reserve).not.toHaveBeenCalled();
 });
+
+it('withholds flagged text and settles its receipt even if diagnostic handling fails',async()=>{
+ const {deps}=dependencies();deps.generate=vi.fn(async()=>({text:'PRIVATE_UNCONFIRMED',generationId:'gen_test',withheldReason:'Provider privacy confirmation missing' as const}));
+ deps.stageDraft=vi.fn();deps.onWithheld=vi.fn(()=>{throw new Error('Diagnostic unavailable');});
+ expect(await runBudgetedAi(input,contract(),deps)).toBeUndefined();
+ expect(deps.stageDraft).not.toHaveBeenCalled();expect(deps.settle).toHaveBeenCalledTimes(1);expect(deps.generate).toHaveBeenCalledTimes(1);
+});

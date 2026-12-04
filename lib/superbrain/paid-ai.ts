@@ -1,7 +1,7 @@
 import {refreshGatewayQuote} from './gateway-quote';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { createGateway, generateText, Output, jsonSchema } from 'ai';
+import { createGateway, generateText, Output, jsonSchema, NoObjectGeneratedError } from 'ai';
 
 /** Server-owned pricing/routing/FX evidence. No default prices or inferred approval. */
 export type AiCostContract = {
@@ -12,14 +12,16 @@ export type AiCostContract = {
 };
 export type AiTextInput = { system: string; prompt: string; maxOutputTokens: number; outputSchema?:Parameters<typeof jsonSchema>[0] };
 type Input=AiTextInput;
+export type AiWithheldReason = 'Provider privacy confirmation missing' | 'Provider returned no text' | 'Structured output truncated at token limit' | 'Structured output failed schema validation';
 type Billing = { id: string; model: string; providerName: string; totalCost: number; isByok: boolean; createdAt: string };
 export type PaidAiDependencies = {
   reserve(id: string, cents: number, contract: AiCostContract): Promise<boolean>;
   noteReceipt(id: string, receipt: string): Promise<void>;
   settle(id: string, usdMicros: number, receipt: string, billedAt: string): Promise<void>;
-  generate(input: Input, contract: AiCostContract, requestId?:string): Promise<{text: string; generationId?: string}>;
+  generate(input: Input, contract: AiCostContract, requestId?:string): Promise<{text: string; generationId?: string; withheldReason?:AiWithheldReason}>;
   billing(generationId: string): Promise<Billing>;
   stageDraft?(id:string,text:string,receipt:string):Promise<void>;
+  onWithheld?(reason:AiWithheldReason):void;
 };
 function positiveInt(value: unknown, maximum: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= maximum;
@@ -57,7 +59,9 @@ export async function runBudgetedAi(input: Input, contract: AiCostContract, deps
     const receipt = `gateway:${generationId}`;
     // Persist the lookup identifier first: billing lookup may fail or lag ingestion.
     await deps.noteReceipt(id, receipt);
-    if(generated.text.trim()&&deps.stageDraft)await deps.stageDraft(id,generated.text,receipt);
+    if(generated.withheldReason){try{deps.onWithheld?.(generated.withheldReason);}catch{/* Diagnostics must not prevent billing. */}}
+    const confirmedText=generated.withheldReason?'':generated.text;
+    if(confirmedText.trim()&&deps.stageDraft)await deps.stageDraft(id,confirmedText,receipt);
     const bill = await deps.billing(generationId);
     if (bill.id !== generationId || bill.model !== contract.model || bill.providerName !== contract.provider ||
       bill.isByok !== false || !Number.isFinite(bill.totalCost) || bill.totalCost < 0 || !Number.isFinite(Date.parse(bill.createdAt)) || Date.parse(bill.createdAt) > Date.now()) return;
@@ -68,7 +72,7 @@ export async function runBudgetedAi(input: Input, contract: AiCostContract, deps
     if (!Number.isSafeInteger(micros * contract.sgdCentsPerUsdCeiling) || !Number.isSafeInteger(cost) || cost > 2147483647) return;
     await deps.settle(id, micros, receipt, bill.createdAt); // DB preserves actual overruns and halts further permits.
     if (cost > reserved) return;
-    return generated.text.trim() || undefined;
+    return confirmedText.trim() || undefined;
   } catch {
     // A provider/network/DB error does not prove no charge. Keep the reservation.
     return;
@@ -147,17 +151,26 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
     settle: async (id, usdMicros, receipt, billedAt) => { await rpc('gb_budget_settle_ai', {request_id:id, usd_micros:usdMicros, provider_receipt:receipt, billed_at:billedAt}); },
     generate: async (input, contract, requestId) => {
       const {outputSchema,...textInput}=input;
-      const result = await generateText({
+      // The SDK parses structured output after its final step. Preserve only
+      // accounting metadata if parsing throws; never recover unvalidated text.
+      let checkpoint:{generationId?:unknown;enabledZeroDataRetention?:unknown;finishReason?:string}|undefined;
+      let result;
+      try{result = await generateText({
         model: boundedGateway(contract.model), ...textInput,
         ...(outputSchema?{output:Output.object({schema:jsonSchema(outputSchema)})}:{}),
         maxRetries: 0, abortSignal: AbortSignal.timeout(25000),
+        onStepFinish:step=>{checkpoint={generationId:step.providerMetadata?.gateway?.generationId,enabledZeroDataRetention:step.providerMetadata?.gateway?.enabledZeroDataRetention,finishReason:step.finishReason};},
         providerOptions: {gateway: {only:[contract.provider], models:[], tags:requestId?[`superbrain-request:${requestId}`]:[], zeroDataRetention:true, disallowPromptTraining:true}},
       });
+      }catch(error){
+        if(!NoObjectGeneratedError.isInstance(error)||typeof checkpoint?.generationId!=='string')throw error;
+        return {text:'',generationId:checkpoint.generationId,withheldReason:checkpoint.enabledZeroDataRetention!==true?'Provider privacy confirmation missing':checkpoint.finishReason==='length'?'Structured output truncated at token limit':'Structured output failed schema validation'};
+      }
       const generationId = result.providerMetadata?.gateway?.generationId;
       // Missing privacy confirmation must not expose generated content. Keep the
       // receipt path intact: a billed response is still a cost, even if withheld.
       const privacyConfirmed = result.providerMetadata?.gateway?.enabledZeroDataRetention === true;
-      return {text:privacyConfirmed ? result.text : '', generationId:typeof generationId === 'string' ? generationId : undefined};
+      return {text:privacyConfirmed ? result.text : '', generationId:typeof generationId === 'string' ? generationId : undefined,...(!privacyConfirmed?{withheldReason:'Provider privacy confirmation missing' as const}:!result.text.trim()?{withheldReason:'Provider returned no text' as const}:{})};
     },
     billing: generationId => waitForBillingReceipt(()=>boundedGateway.getGenerationInfo({id:generationId})),
   };
@@ -178,12 +191,12 @@ export async function configuredGatewayContract(env:NodeJS.ProcessEnv=process.en
   return policy?refreshGatewayQuote(policy,fetch,now):undefined;
  }catch{return;}
 }
-export async function budgetedAiText(input: Input, requestId?:string,verifiedContract?:AiCostContract,stageDraft?:PaidAiDependencies['stageDraft']): Promise<string | undefined> {
+export async function budgetedAiText(input: Input, requestId?:string,verifiedContract?:AiCostContract,stageDraft?:PaidAiDependencies['stageDraft'],onWithheld?:PaidAiDependencies['onWithheld']): Promise<string | undefined> {
   if (process.env.SUPERBRAIN_AI_ENABLED !== 'true') return;
   const contract = verifiedContract??await configuredGatewayContract();
   if (!contract||!parseAiCostContract(JSON.stringify(contract),process.env.SUPERBRAIN_AI_MODEL)) return;
   if(!verifiedContract&&!await gatewayFundingReady(contract))return;
   const deps = productionDependencies();
   if (!deps) return;
-  return runBudgetedAi(input, contract, {...deps,stageDraft}, requestId);
+  return runBudgetedAi(input, contract, {...deps,stageDraft,onWithheld}, requestId);
 }
