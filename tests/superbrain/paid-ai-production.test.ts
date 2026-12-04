@@ -12,9 +12,11 @@ it('uses the actual server adapter for reservation, fixed routing, no SDK retrie
  mocks.generate.mockResolvedValue({text:'Evidence-based answer',providerMetadata:{gateway:{generationId:'gen_fixture',enabledZeroDataRetention:true}}});
  mocks.billing.mockResolvedValue({id:'gen_fixture',model:c.model,providerName:c.provider,totalCost:0.001,isByok:false,createdAt:new Date().toISOString()});
  expect(await budgetedAiText({system:'System',prompt:'Question',maxOutputTokens:250})).toBe('Evidence-based answer');
- expect(mocks.generate).toHaveBeenCalledWith(expect.objectContaining({model:'pinned-model-object',maxRetries:0,maxOutputTokens:250,providerOptions:{gateway:{only:['provider'],models:[],zeroDataRetention:true,disallowPromptTraining:true}}}));
+ expect(mocks.generate).toHaveBeenCalledWith(expect.objectContaining({model:'pinned-model-object',maxRetries:0,maxOutputTokens:250,providerOptions:{gateway:{only:['provider'],models:[],tags:[expect.stringMatching(/^superbrain-request:[0-9a-f-]{36}$/)],zeroDataRetention:true,disallowPromptTraining:true}}}));
  expect(mocks.rpc.mock.calls.map(c=>c[0])).toEqual(['gb_budget_reserve_ai','gb_budget_note_receipt','gb_budget_settle_ai']);
  expect(mocks.billing).toHaveBeenCalledWith({id:'gen_fixture'});
+ const reservedId=mocks.rpc.mock.calls[0][1].request_id;
+ expect(mocks.generate.mock.calls[0][0].providerOptions.gateway.tags).toEqual([`superbrain-request:${reservedId}`]);
  expect(mocks.credits.mock.invocationCallOrder[0]).toBeLessThan(mocks.rpc.mock.invocationCallOrder[0]);
  expect(mocks.rpc.mock.calls[2][1]).toEqual(expect.objectContaining({usd_micros:1000,provider_receipt:'gateway:gen_fixture',billed_at:expect.any(String)}));
  // A successful but unconfirmed response must be withheld without losing its charge.

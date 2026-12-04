@@ -17,7 +17,7 @@ export type PaidAiDependencies = {
   reserve(id: string, cents: number, contract: AiCostContract): Promise<boolean>;
   noteReceipt(id: string, receipt: string): Promise<void>;
   settle(id: string, usdMicros: number, receipt: string, billedAt: string): Promise<void>;
-  generate(input: Input, contract: AiCostContract): Promise<{text: string; generationId?: string}>;
+  generate(input: Input, contract: AiCostContract, requestId?:string): Promise<{text: string; generationId?: string}>;
   billing(generationId: string): Promise<Billing>;
   stageDraft?(id:string,text:string,receipt:string):Promise<void>;
 };
@@ -51,7 +51,7 @@ export async function runBudgetedAi(input: Input, contract: AiCostContract, deps
     if (!await deps.reserve(id, reserved, contract)) return;
     // Reservation may have waited on another transaction until evidence expired.
     if (!parseAiCostContract(JSON.stringify(contract), contract.model)) return;
-    const generated = await deps.generate(input, contract);
+    const generated = await deps.generate(input, contract, id);
     const generationId = generated.generationId;
     if (!generationId || !/^gen_[A-Za-z0-9_-]{1,120}$/.test(generationId)) return;
     const receipt = `gateway:${generationId}`;
@@ -145,13 +145,13 @@ function productionDependencies(): (PaidAiDependencies & ReconciliationDependenc
     },
     noteReceipt: async (id, receipt) => { await rpc('gb_budget_note_receipt', {request_id:id, provider_receipt:receipt}); },
     settle: async (id, usdMicros, receipt, billedAt) => { await rpc('gb_budget_settle_ai', {request_id:id, usd_micros:usdMicros, provider_receipt:receipt, billed_at:billedAt}); },
-    generate: async (input, contract) => {
+    generate: async (input, contract, requestId) => {
       const {outputSchema,...textInput}=input;
       const result = await generateText({
         model: boundedGateway(contract.model), ...textInput,
         ...(outputSchema?{output:Output.object({schema:jsonSchema(outputSchema)})}:{}),
         maxRetries: 0, abortSignal: AbortSignal.timeout(25000),
-        providerOptions: {gateway: {only:[contract.provider], models:[], zeroDataRetention:true, disallowPromptTraining:true}},
+        providerOptions: {gateway: {only:[contract.provider], models:[], tags:requestId?[`superbrain-request:${requestId}`]:[], zeroDataRetention:true, disallowPromptTraining:true}},
       });
       const generationId = result.providerMetadata?.gateway?.generationId;
       // Missing privacy confirmation must not expose generated content. Keep the
