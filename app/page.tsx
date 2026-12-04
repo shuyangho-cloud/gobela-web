@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "./gobela-embed.css";
 import Navbar from "@/components/Navbar";
 import FeaturedProgrammes from "@/components/FeaturedProgrammes";
 import LearningDiscovery from "@/components/LearningDiscovery";
@@ -476,7 +477,8 @@ function HeroSection({ onTryBela }: { onTryBela: () => void }) {
 			style={{ background: C.cream, padding: "clamp(56px,8vw,88px) 24px 60px" }}
 			aria-label="Hero"
 		>
-			<div style={{ maxWidth: 680, margin: "0 auto", textAlign: "center" }}>
+			<div className="gobela-hero-layout">
+			<div className="gobela-hero-copy" style={{ textAlign: "center" }}>
 				{/* Live badge */}
 				<div
 					style={{
@@ -614,7 +616,14 @@ function HeroSection({ onTryBela }: { onTryBela: () => void }) {
 					))}
 				</div>
 			</div>
-		</section>
+			<div className="gobela-hero-visual">
+                <section className="gobela-embed" aria-label="Meet Bela in interactive 3D">
+                    <iframe src="/gobela/bela.html" title="Meet Bela in 3D — GoBela" loading="lazy" allow="fullscreen" />
+                </section>
+                <a className="gobela-full-experience" href="/gobela/index.html">Explore Bela’s full interactive world →</a>
+            </div>
+            </div>
+        </section>
 	);
 }
 
