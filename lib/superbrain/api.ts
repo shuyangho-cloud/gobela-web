@@ -1,3 +1,4 @@
+import {withCampaignReplacement} from './campaign-replacement';
 import {businessContext} from './business-context';
 import {reasonFounder,reasoningInput} from './founder-reasoning';
 import {paymentSnapshot} from './payments';
@@ -96,7 +97,7 @@ export async function handle(request: Request, path: string[]) {
             const packet=productionPacket(proposal,saved);
             result=checked(await db.rpc('gb_save_marketing_packet',{target_campaign:saved.id,production_packet:packet}));
           } else result=saved;
-        } else result={...briefing,assets,publishing_assets,prepared_work:checked(preparedWork).map((row:any)=>({id:row.id,title:row.title,state:row.state,updated_at:row.updated_at,note:typeof row.note==='string'?row.note.slice(0,1000):'',artifacts:Array.isArray(row.proposal?.prepared_artifacts)?row.proposal.prepared_artifacts.filter((a:any)=>typeof a?.title==='string'&&typeof a?.body==='string').slice(0,5).map((a:any)=>({title:a.title.slice(0,300),body:a.body.slice(0,4000),status:typeof a.status==='string'?a.status.slice(0,300):'Internal draft — review before external use'})):[]})),saved_packet:checked(campaigns).find(c=>c.id==='af240001-2026-4024-8024-000000000001')?.draft?.production_packet??null};
+        } else result={...briefing,assets,publishing_assets,prepared_work:checked(preparedWork).map((row:any)=>({id:row.id,title:row.title,state:row.state,updated_at:row.updated_at,note:typeof row.note==='string'?row.note.slice(0,1000):'',artifacts:withCampaignReplacement(Array.isArray(row.proposal?.prepared_artifacts)?row.proposal.prepared_artifacts.filter((a:any)=>typeof a?.title==='string'&&typeof a?.body==='string').slice(0,5).map((a:any)=>({title:a.title.slice(0,300),body:a.body.slice(0,4000),status:typeof a.status==='string'?a.status.slice(0,300):'Internal draft — review before external use'})):[])})),saved_packet:checked(campaigns).find(c=>c.id==='af240001-2026-4024-8024-000000000001')?.draft?.production_packet??null};
       } else if(resource==='results' && method==='GET') {
         result={campaigns:checked(await db.rpc('gb_campaign_results')),coverage:'Only explicitly linked enquiries and booking outcomes. Ad impressions, clicks and unlinked bookings are not attributed.'};
       } else if(resource==='legacy-moderate' && method==='POST') {
