@@ -56,3 +56,10 @@ it('keeps an explicit approved-family storyboard short and puts cast exclusions 
  const campaign={caption:'Less planning. More time together. Discover family activity ideas at gobela.sg; confirm current details with the provider.',shots:['Mother closes her planner; daughter lifts her backpack. A warm push-in catches their shared smile.','Father zips the backpack. Match cut to a ball landing in the daughter’s hands in an empty neutral space.','Mother, father and daughter share the ball. The camera settles on their smile; the official transparent logo closes the film.'],release_checks:['Only the approved family; no other children or parents in the background.','Confirm source dates and current details before any external claim.','Approve exact film, music and caption before publishing.']};
  expect(validatedReasoning(JSON.stringify({priority_key:source.key,why:'A concrete family story makes discovery easier.',steps:['Review the illustrative film.','Confirm source details.'],campaign,draft:null}),b)?.prepared_artifacts).toHaveLength(3);
 });
+
+it('withholds unverified attendance claims without leaking their wording into diagnostic labels',()=>{
+ const b=founderBrief({}),source=b.priorities.find(p=>p.kind==='organic-production')!;
+ const raw=JSON.stringify({priority_key:source.key,why:'Prepare the campaign.',steps:['Review the exact media.'],campaign:{caption:'This family visited PRIVATE_VENUE. Discover gobela.sg.',shots:['Mother closes a notebook.','Father packs a backpack.','Daughter catches a ball.'],release_checks:['Review all claims.']},draft:null});
+ expect(validatedReasoning(raw,b)).toBeUndefined();
+ expect(reasoningRejection(raw,b)).toBe('Caption implies unverified family attendance');
+});

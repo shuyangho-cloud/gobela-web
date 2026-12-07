@@ -1,3 +1,4 @@
+import {captionImpliesAttendance} from './campaign-review';
 import {createHash} from 'node:crypto';
 import {budgetedAiText,type AiCostContract,type AiTextInput} from './paid-ai';
 import {directOpenAiText} from './direct-openai';
@@ -20,6 +21,7 @@ export function validatedReasoning(raw:string,brief:FounderBrief):Priority|undef
   if(source.kind==='organic-production'){
    const c=r.campaign;
    if(!c||!bounded(c.caption,1000)||!(/\bgobela\.sg\b/i.test(c.caption))||!Array.isArray(c.shots)||c.shots.length<3||c.shots.length>5||!c.shots.every((s:unknown)=>bounded(s,250))||!Array.isArray(c.release_checks)||c.release_checks.length<1||c.release_checks.length>5||!c.release_checks.every((s:unknown)=>bounded(s,200)))return;
+   if(captionImpliesAttendance(c.caption))return;
    // Fail closed on explicit additional people; the approved family is the whole cast.
    if(/\b(children|kids|parents|crowd|crowds|instructor|coach|friends|other families|other people|background people)\b/i.test(c.shots.join(' ')))return;
    artifacts=[{title:'Campaign caption',body:c.caption,status},{title:'Shot-by-shot storyboard',body:c.shots.map((s:string,i:number)=>`${i+1}. ${s}`).join('\n'),status},{title:'Release checks',body:c.release_checks.map((s:string,i:number)=>`${i+1}. ${s}`).join('\n'),status}];
@@ -42,6 +44,7 @@ export function reasoningRejection(raw:string,brief:FounderBrief):string{
  if(source.kind==='organic-production'){
   const c=r.campaign;if(!c||typeof c!=='object')return 'Campaign deliverables missing';
   const reasons:string[]=[];
+  if(typeof c.caption==='string'&&captionImpliesAttendance(c.caption))reasons.push('Caption implies unverified family attendance');
   if(typeof c.caption!=='string'||!/\bgobela\.sg\b/i.test(c.caption))reasons.push('GoBela discovery link missing');
   if(Array.isArray(c.shots)&&c.shots.some((s:unknown)=>typeof s==='string'&&/\b(children|kids|parents|crowd|crowds|instructor|coach|friends|other families|other people|background people)\b/i.test(s)))reasons.push('Storyboard suggests cast outside the approved family');
   if(reasons.length)return reasons.join('; ');
