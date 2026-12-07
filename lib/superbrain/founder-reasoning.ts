@@ -45,7 +45,7 @@ export function preparedReasoning(raw:string,brief:FounderBrief):Priority|undefi
  const valid=validatedReasoning(raw,brief);if(valid)return valid;
  try{
   const r=JSON.parse(raw),source=brief.priorities.slice(0,6).find(p=>p.key===r?.priority_key);
-  if(source?.kind!=='organic-production'||typeof r.campaign?.caption!=='string'||r.campaign.caption.length>1000||!Array.isArray(r.campaign.shots)||r.campaign.shots.length<3||r.campaign.shots.length>5||!r.campaign.shots.every((s:unknown)=>typeof s==='string'&&s.length>0&&s.length<=250))return;
+  if(source?.kind!=='organic-production'||typeof r.campaign?.caption!=='string'||!r.campaign.caption.trim()||r.campaign.caption.length>1000||!Array.isArray(r.campaign.shots)||r.campaign.shots.length<3||r.campaign.shots.length>5||!r.campaign.shots.every((s:unknown)=>typeof s==='string'&&s.trim().length>0&&s.length<=250))return;
   const bounded=(v:unknown,n:number):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
   if(!bounded(r.why,1000)||!Array.isArray(r.steps)||r.steps.length<1||r.steps.length>5||!r.steps.every((s:unknown)=>bounded(s,300))||!Array.isArray(r.campaign.release_checks)||r.campaign.release_checks.length<1||r.campaign.release_checks.length>5||!r.campaign.release_checks.every((s:unknown)=>bounded(s,200)))return;
   const reasons=campaignReviewBlockers([{title:'Campaign caption',body:r.campaign.caption},{title:'Shot-by-shot storyboard',body:r.campaign.shots.join(' ')}]);

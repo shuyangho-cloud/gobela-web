@@ -15,7 +15,7 @@ export function editorialReplacementArtifacts(reasons:string[]):Artifact[]{
 /** Preserve historical artifacts and founder edits; derive one replacement on read. */
 export function withCampaignReplacement(artifacts:Artifact[]):Artifact[]{
  const reasons=campaignReviewBlockers(artifacts);
- if(!reasons.length||artifacts.some(a=>a.title===replacementTitle))return artifacts;
+ if(!reasons.length||artifacts.some(a=>a.title===replacementTitle||a.title.startsWith('Codex editorial refinement —')))return artifacts;
  const replacement=editorialReplacementArtifacts(reasons);
  return [...artifacts,{title:replacementTitle,status,body:replacement.map(a=>`${a.title}\n${a.body}`).join('\n\n')}];
 }

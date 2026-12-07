@@ -22,7 +22,7 @@ it('keeps the same request identity while distinguishing editorial work from val
 });
 it('does not turn invalid JSON, unknown priorities, non-campaign work or malformed output into success',()=>{
  const {brief,raw}=fixture();
- for(const input of ['not JSON',JSON.stringify({...raw,priority_key:'unknown'}),JSON.stringify({...raw,steps:[]}),JSON.stringify({...raw,campaign:{...raw.campaign,release_checks:null}})])expect(preparedReasoning(input,brief)).toBeUndefined();
+ for(const input of ['not JSON',JSON.stringify({...raw,priority_key:'unknown'}),JSON.stringify({...raw,steps:[]}),JSON.stringify({...raw,campaign:{...raw.campaign,caption:''}}),JSON.stringify({...raw,campaign:{...raw.campaign,release_checks:null}})])expect(preparedReasoning(input,brief)).toBeUndefined();
  const nonOrganic={...brief,priorities:brief.priorities.map(p=>({...p,kind:'payment-review'}))};expect(preparedReasoning(JSON.stringify(raw),nonOrganic)).toBeUndefined();
 });
 it('uses one paid-call path and stages a labelled replacement but withholds it while billing is unresolved',async()=>{
@@ -36,4 +36,9 @@ it('presents historical replacements in the daily brief without mutating stored 
  const artifacts=[{title:'Campaign caption',body:'Our daughter attended a class. Discover gobela.sg.',status:'Unverified'},{title:'Shot-by-shot storyboard',body:'Mother and daughter share a ball.',status:'Unverified'}];
  const row={id:'saved',decision_key:'ai:historical',state:'prepared',proposal:{prepared_artifacts:artifacts}};
  const brief=founderBrief({decisions:[row]});expect(brief.history[0].artifacts.at(-1)?.title).toBe(replacementTitle);expect(artifacts).toHaveLength(2);
+});
+
+it('keeps an existing saved editorial refinement instead of adding another competing version',()=>{
+ const artifacts=[{title:'Campaign caption',body:'This family visited a venue. Discover gobela.sg.',status:'Unverified'},{title:'Codex editorial refinement — One less weekend to plan',body:'Founder-edited replacement',status:'Editorial review'}];
+ expect(withCampaignReplacement(artifacts)).toBe(artifacts);
 });
