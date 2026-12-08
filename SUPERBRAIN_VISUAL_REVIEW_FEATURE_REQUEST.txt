@@ -1,0 +1,16 @@
+GoBela Superbrain — private visual Content review
+Created 8 December 2026 from the owner's request (the referenced file did not previously exist).
+
+Extend the existing GoBela Next.js/Supabase app, preserving existing navigation and founder controls.
+
+Owner story: open Content review, see three Singapore-date suggestions with real images or carousels, captions and sources, choose a suggestion, leave revision feedback, reject it, or approve one exact immutable version. Approval never publishes, schedules, creates a channel action, spends on ads, or activates execution.
+
+Daily preparation must be idempotent: three suggestions per owner/date, with actual media bytes uploaded to private object storage. Persist metadata, decoded dimensions, type, byte count and content hashes; local paths and temporary browser URLs are not durable media. Use approved existing assets and deterministic native-resolution graphics for the initial image/carousel workflow; no paid generation or new people. Family identity photos remain identity references and must not be repackaged as stock imagery. Any creative is a review draft until the owner reviews it; do not call a static image a Reel.
+
+Provide actual private previews and carousel navigation, captions, source URLs/check dates, provenance and clear states. Support upload of replacement PNG/JPEG/WebP media. Keep captions, source data and ordered media immutable within each revision. New revisions inherit or replace media explicitly; feedback and prior revisions remain available. A revision invalidates earlier approval for the current post; historical approval evidence stays intact. Approval references the exact version/fingerprint, including slide order and media bytes, and must reject stale/concurrent state. Selection is separate from approval and publishing.
+
+Use existing server-verified Auth plus the sole-founder table; editable profile metadata is never authority. Private buckets, RLS and server-side validation protect media and review records. Anonymous and other signed-in users cannot read/write/list/approve. Restrict types/sizes/pixel dimensions, validate bytes rather than trusting filename/MIME, strip unnecessary image metadata, prevent attached media overwrite/delete and expire unattached uploads. Do not put service-role credentials in browser code or return permanent/public URLs. Clear previews and fence responses when the account changes.
+
+Required evidence: complete local upload -> stored-byte preview -> choose/request changes -> revised media/caption -> exact-version approval; actual storage reads, reload/reopen persistence, revision/feedback history, stale approval refusal, private access denial, and no publishing side effect. Test mobile widths375/768 and desktop layout, error/loading states and session cleanup. Inspect real rendered images. Retain source, migrations, tests, screenshots/results and a deployment/rollback checklist for review. Never deploy or apply production migrations without specific new approval for this feature.
+
+No production deployment, publishing, messaging, paid generation, ads, mobile release or new recurring server automation is authorized by implementation/testing. Claude retains partner and security/recovery ownership. Preserve unrelated dirty work in shared repositories; use isolated checkouts.
