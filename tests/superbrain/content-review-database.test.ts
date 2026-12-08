@@ -1,0 +1,43 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {expect,it} from 'vitest';
+import {singaporeDay} from '../../lib/superbrain/content-review';
+it('stores exact revisions, feedback and approvals without publishing; enforces private immutable assets',async()=>{
+ const db=new PGlite(),owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+ const role=async(name='authenticated',id=owner)=>db.exec(`reset role;set role ${name};set request.jwt.claim.sub='${id}';`);
+ const rpc=async(op:string,args:any={})=>(await db.query<any>('select public.gb_content_review($1,$2) result',[op,JSON.stringify(args)])).rows[0].result;
+ try{
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;alter default privileges in schema public grant all on tables to anon,authenticated;insert into auth.users values('${owner}'),('${other}');create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to anon,authenticated;grant all on storage.objects to anon,authenticated;create policy old_broad_policy on storage.objects for all to anon,authenticated using(true) with check(true);`);
+ await db.exec(readFileSync(resolve('../childassist/supabase/migrations/20261023041139_gobela_superbrain.sql'),'utf8'));
+ await db.exec(readFileSync(resolve('../childassist/supabase/migrations/20261208023017_superbrain_content_review.sql'),'utf8'));
+ await db.exec(`insert into public.gb_founders values('${owner}')`);await role();
+ const day=await rpc('ensure_day',{date:singaporeDay()});expect(day.acquired).toBe(true);expect((await rpc('ensure_day',{date:singaporeDay()})).acquired).toBe(false);
+ const posts=(await db.query<any>('select * from public.gb_content_posts order by slot')).rows;expect(posts).toHaveLength(3);
+ const upload=async()=>{const a=await rpc('begin_upload',{sha256:'a'.repeat(64),bytes:100,width:1080,height:1350,origin:'owner-upload'});
+ await db.query("insert into storage.objects(bucket_id,name) values('gb-content-review',$1)",[a.path]);
+ await expect(db.query('select public.gb_content_verify_asset($1,$2)',[a.id,'a'.repeat(64)])).rejects.toThrow('permission denied');
+ await role('service_role');await db.query('select public.gb_content_verify_asset($1,$2)',[a.id,'a'.repeat(64)]);await role();return a;};
+ const a=await upload(),b=await upload();
+ const revise=async(p:any,expected:string|null,media=[a.id,b.id],caption='A real image draft at gobela.sg.')=>rpc('revise',{post_id:p.id,expected_version:expected,title:'Review visual',caption,sources:[{label:'Editorial concept',url:'https://gobela.sg/',checked_at:null}],media,feedback:expected?'Changed caption and slide order':'Initial uploaded images'});
+ const v=await revise(posts[0],null);await revise(posts[1],null);await revise(posts[2],null);
+ await expect(revise(posts[0],null)).rejects.toThrow('Version changed');
+ await rpc('finish_day',{day_id:day.id,lease:day.lease});
+ const decision=(operation:string,version=v,feedback='')=>rpc(operation,{post_id:posts[0].id,expected_version:version.version_id,fingerprint:version.fingerprint,feedback});
+ await expect(decision('approve')).rejects.toThrow('Choose');await decision('choose');await decision('request_changes',v,'Make the caption more practical.');await expect(decision('approve')).rejects.toThrow('Choose');
+ const v2=await revise(posts[0],v.version_id,[b.id,a.id],'A revised practical caption at gobela.sg.');expect(v2.fingerprint).not.toBe(v.fingerprint);
+ await expect(decision('approve',v)).rejects.toThrow('Version changed');await expect(decision('approve',{...v2,fingerprint:v.fingerprint})).rejects.toThrow('Exact version');
+ await decision('approve',v2);expect((await db.query<any>('select state from public.gb_content_posts where id=$1',[posts[0].id])).rows[0].state).toBe('approved');
+ await expect(db.query("update public.gb_content_versions set payload='{}' where id=$1",[v2.version_id])).rejects.toThrow('permission denied');
+ expect((await db.query('update storage.objects set name=name where bucket_id=$1 returning name',['gb-content-review'])).rows).toHaveLength(0);
+ expect((await db.query('delete from storage.objects where bucket_id=$1 returning name',['gb-content-review'])).rows).toHaveLength(0);
+ const old=(await db.query<any>('select payload from public.gb_content_versions where id=$1',[v.version_id])).rows[0];expect(old.payload.media.map((x:any)=>x.id)).toEqual([a.id,b.id]);
+ const v3=await revise(posts[0],v2.version_id);expect((await db.query<any>('select state from public.gb_content_posts where id=$1',[posts[0].id])).rows[0].state).toBe('in_review');
+ const history=(await db.query<any>('select operation,feedback,version_id from public.gb_content_events where post_id=$1',[posts[0].id])).rows;expect(history.some(e=>e.operation==='approve'&&e.version_id===v2.version_id)).toBe(true);expect(history.some(e=>e.feedback==='Make the caption more practical.')).toBe(true);
+ await decision('reject',v3,'Different creative direction.');await expect(decision('approve',v3)).rejects.toThrow('Choose');
+ expect((await db.query('select * from public.gb_actions')).rows).toHaveLength(0);
+ await role('authenticated',other);for(const t of ['days','posts','versions','events','assets'])expect((await db.query(`select * from public.gb_content_${t}`)).rows).toHaveLength(0);
+ expect((await db.query("select * from storage.objects where bucket_id='gb-content-review'")).rows).toHaveLength(0);await expect(rpc('ensure_day',{date:singaporeDay()})).rejects.toThrow('Founder required');
+ await role('anon','');await expect(rpc('choose',{})).rejects.toThrow('permission denied');expect((await db.query("select * from storage.objects where bucket_id='gb-content-review'")).rows).toHaveLength(0);
+ }finally{await db.close();}
+},120000);

@@ -1,0 +1,34 @@
+import {it,expect} from 'vitest';
+import {createClient} from '@supabase/supabase-js';
+import {createHash} from 'node:crypto';
+import sharp from 'sharp';
+// Opt-in: dedicated local Auth/Storage services and synthetic founder/parent users only.
+const base=process.env.GOBELA_CONTENT_TEST_URL;
+it.skipIf(!base)('real Storage upload, preview, feedback, revision, exact approval and private persistence',async()=>{
+ const api=process.env.NEXT_PUBLIC_SUPABASE_URL!,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+ for(const url of [base!,api])expect(new URL(url).hostname).toMatch(/^(127\.0\.0\.1|localhost)$/);
+ const founder=createClient(api,key,{auth:{persistSession:false}}),parent=createClient(api,key,{auth:{persistSession:false}});
+ const signed=await founder.auth.signInWithPassword({email:process.env.GOBELA_CONTENT_TEST_EMAIL!,password:process.env.GOBELA_CONTENT_TEST_PASSWORD!});expect(signed.error).toBeNull();
+ const other=await parent.auth.signInWithPassword({email:process.env.GOBELA_CONTENT_PARENT_EMAIL!,password:process.env.GOBELA_CONTENT_TEST_PASSWORD!});expect(other.error).toBeNull();
+ const token=signed.data.session!.access_token,otherToken=other.data.session!.access_token;
+ const call=async(path='',body?:unknown,t=token)=>{const r=await fetch(base!+path,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${t}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};};
+ expect((await call('',undefined,'')).status).toBe(401);expect((await call('',undefined,otherToken)).status).toBe(403);
+ const prepared=await call('/prepare',{});expect(prepared.status).toBe(200);const initial=prepared.body.data;expect(initial.posts).toHaveLength(3);expect(initial.day.ready).toBe(true);
+ const second=await call('/prepare',{});expect(second.body.data.versions.map((x:any)=>x.id)).toEqual(initial.versions.map((x:any)=>x.id));
+ const post=initial.posts[0],old=initial.versions.find((x:any)=>x.id===post.latest_version_id);
+ const decision=(operation:string,v=old,feedback='')=>call('',{operation,post_id:post.id,expected_version:v.id,fingerprint:v.fingerprint,feedback});
+ expect((await decision('choose')).status).toBe(200);expect((await decision('request_changes',old,'Clarify caption and artwork.')).status).toBe(200);
+ const png=await sharp({create:{width:640,height:800,channels:3,background:'#167970'}}).png().toBuffer();
+ const response=await fetch(base!+'/upload',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'image/png'},body:png});expect(response.status).toBe(200);const asset=(await response.json()).data;
+ const revised=await call('',{operation:'revise',post_id:post.id,expected_version:old.id,title:old.payload.title,caption:old.payload.caption+' A clarified local test revision.',sources:old.payload.sources,media:[asset.id,old.payload.media[0].id],feedback:'Replaced artwork and clarified caption.'});expect(revised.status).toBe(200);
+ expect((await decision('approve')).status).toBe(409);const current=revised.body.data;
+ const approved=await decision('approve',{id:current.version_id,fingerprint:current.fingerprint});expect(approved.status).toBe(200);expect(approved.body.data.published).toBe(false);
+ const stored=(await call()).body.data;expect(stored.posts[0].state).toBe('approved');expect(stored.versions.find((x:any)=>x.id===old.id).payload).toEqual(old.payload);expect(stored.events.some((x:any)=>x.operation==='approve'&&x.version_id===current.version_id)).toBe(true);
+ const bytes=await fetch(base!+'/media?id='+asset.id,{headers:{Authorization:`Bearer ${token}`}});expect(bytes.status).toBe(200);expect(bytes.headers.get('cache-control')).toContain('no-store');expect(createHash('sha256').update(new Uint8Array(await bytes.arrayBuffer())).digest('hex')).toBe(asset.sha256);
+ for(const t of ['',otherToken])expect((await fetch(base!+'/media?id='+asset.id,{headers:{Authorization:`Bearer ${t}`}})).status).toBe(t?403:401);
+ const object=await founder.from('gb_content_assets').select('path').eq('id',asset.id).single();expect(object.error).toBeNull();
+ expect((await founder.storage.from('gb-content-review').upload(object.data!.path,png,{upsert:true,contentType:'image/png'})).error).not.toBeNull();
+ await founder.storage.from('gb-content-review').remove([object.data!.path]);expect((await founder.storage.from('gb-content-review').download(object.data!.path)).error).toBeNull();
+ const leak=await parent.storage.from('gb-content-review').download(object.data!.path);expect(leak.error).not.toBeNull();
+ expect((await founder.from('gb_actions').select('id')).data).toEqual([]);
+},120000);
