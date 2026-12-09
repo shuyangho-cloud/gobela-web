@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import sharp from 'sharp';
+import type {ContentPublication} from './content-publication';
 import {client,founder,checked,config} from './db';
 import {Problem} from './domain';
 export const contentBucket='gb-content-review';
@@ -10,7 +11,7 @@ export type ContentMedia={id:string;sha256:string;width:number;height:number;byt
 export type ContentVersion={id:string;post_id:string;number:number;fingerprint:string;created_at:string;payload:{title:string;caption:string;sources:ContentSource[];media:ContentMedia[]}};
 export type ContentPost={id:string;slot:number;latest_version_id:string|null;state:string};
 export type ContentEvent={id:string;post_id:string;version_id:string;fingerprint:string;operation:string;feedback:string;created_at:string};
-export type ContentDay={day:{id:string;review_date:string;selected_post_id:string|null;ready:boolean}|null;posts:ContentPost[];versions:ContentVersion[];events:ContentEvent[]};
+export type ContentDay={day:{id:string;review_date:string;selected_post_id:string|null;ready:boolean}|null;posts:ContentPost[];versions:ContentVersion[];events:ContentEvent[];publications?:ContentPublication[]};
 export async function reviewRpc(db:SupabaseClient,op:string,args:Record<string,unknown>){
  const result=await db.rpc('gb_content_review',{op,args}).abortSignal(AbortSignal.timeout(10000));
  if(result.error){const known=['Version changed; refresh before reviewing','Exact version required','Choose a ready revision before approval','Feedback required','Revise rejected suggestion first','Uploaded verified media required','Three visual suggestions required','Daily upload limit reached','Preparation lease changed'];throw new Problem(409,known.find(m=>result.error.message.includes(m))??'Review could not be saved. Refresh before retrying.');}
@@ -22,8 +23,8 @@ export async function readContentDay(db:SupabaseClient,date:string):Promise<Cont
  if(!day)return {day:null,posts:[],versions:[],events:[]};
  const posts=checked(await db.from('gb_content_posts').select('id,slot,latest_version_id,state').eq('day_id',day.id).order('slot'));
  const ids=posts.map(p=>p.id);if(!ids.length)return {day,posts:[],versions:[],events:[]};
- const [versions,events]=await Promise.all([db.from('gb_content_versions').select('id,post_id,number,fingerprint,payload,created_at').in('post_id',ids).order('number',{ascending:false}).limit(300),db.from('gb_content_events').select('id,post_id,version_id,fingerprint,operation,feedback,created_at').in('post_id',ids).order('created_at',{ascending:false}).limit(1000)]);
- return {day,posts,versions:checked(versions) as ContentVersion[],events:checked(events) as ContentEvent[]};
+ const [versions,events,publications]=await Promise.all([db.from('gb_content_versions').select('id,post_id,number,fingerprint,payload,created_at').in('post_id',ids).order('number',{ascending:false}).limit(300),db.from('gb_content_events').select('id,post_id,version_id,fingerprint,operation,feedback,created_at').in('post_id',ids).order('created_at',{ascending:false}).limit(1000),db.from('gb_content_publications').select('id,post_id,version_id,fingerprint,platform,external_id,url,published_caption,note,observed_at,recorded_at').in('post_id',ids).order('recorded_at',{ascending:false}).limit(500)]);
+ return {day,posts,versions:checked(versions) as ContentVersion[],events:checked(events) as ContentEvent[],publications:checked(publications) as ContentPublication[]};
 }
 export function contentSources(value:unknown):ContentSource[]{
  if(!Array.isArray(value)||value.length<1||value.length>6)throw new Problem(400,'Add one to six sources');

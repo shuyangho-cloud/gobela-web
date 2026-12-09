@@ -23,6 +23,14 @@ it.skipIf(!base)('real Storage upload, preview, feedback, revision, exact approv
  const revised=await call('',{operation:'revise',post_id:post.id,expected_version:old.id,title:old.payload.title,caption:old.payload.caption+' A clarified local test revision.',sources:old.payload.sources,media:[asset.id,old.payload.media[0].id],feedback:'Replaced artwork and clarified caption.'});expect(revised.status).toBe(200);
  expect((await decision('approve')).status).toBe(409);const current=revised.body.data;
  const approved=await decision('approve',{id:current.version_id,fingerprint:current.fingerprint});expect(approved.status).toBe(200);expect(approved.body.data.published).toBe(false);
+
+ const receipt={post_id:post.id,version_id:current.version_id,fingerprint:current.fingerprint,platform:'instagram',external_id:'1234567890123',url:'https://www.instagram.com/p/LOCAL_ONLY_TEST/',published_caption:old.payload.caption+' A clarified local test revision.',note:'Synthetic local-only external evidence; no actual social post.',observed_at:new Date().toISOString(),attested:true};
+ for(const t of ['',otherToken])expect((await call('/publications',receipt,t)).status).toBe(t?403:401);
+ const recorded=await call('/publications',receipt);expect(recorded.status).toBe(200);expect(recorded.body.data.published).toBe(false);
+ expect((await call('/publications',receipt)).body.data.id).toBe(recorded.body.data.id);
+ const corrected=await call('/publications',{...receipt,published_caption:'A different observed caption',note:'Synthetic correction; original review remains unchanged.'});expect(corrected.status).toBe(200);
+ const evidence=(await call()).body.data.publications;expect(evidence).toHaveLength(2);expect(evidence.some((r:any)=>r.id===recorded.body.data.id)).toBe(true);
+ expect((await call('/meta-check')).status).toBe(200);expect((await call('/meta-check')).body.data.publishing_attempted).toBe(false);
  const stored=(await call()).body.data;expect(stored.posts[0].state).toBe('approved');expect(stored.versions.find((x:any)=>x.id===old.id).payload).toEqual(old.payload);expect(stored.events.some((x:any)=>x.operation==='approve'&&x.version_id===current.version_id)).toBe(true);
  const bytes=await fetch(base!+'/media?id='+asset.id,{headers:{Authorization:`Bearer ${token}`}});expect(bytes.status).toBe(200);expect(bytes.headers.get('cache-control')).toContain('no-store');expect(createHash('sha256').update(new Uint8Array(await bytes.arrayBuffer())).digest('hex')).toBe(asset.sha256);
  for(const t of ['',otherToken])expect((await fetch(base!+'/media?id='+asset.id,{headers:{Authorization:`Bearer ${t}`}})).status).toBe(t?403:401);
