@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {checkAvailability} from './check-availability.mjs';
+const correct=url=>url.endsWith('/superbrain')?new Response('Your GoBela command centre'):Response.json({error:url.endsWith('/worker')?'Unauthorized':'Sign in to continue'},{status:401});
+test('healthy guards pass without authorization, redirects or generation',async()=>{const calls=[];const r=await checkAvailability({transport:async(u,o)=>{calls.push([u,o]);return correct(u);}});assert.equal(r.ok,true);assert.equal(calls.length,4);assert.ok(calls.every(([u,o])=>u.startsWith('https://gobela.sg/')&&!o.headers.Authorization&&o.redirect==='error'));});
+test('transient outage retries only public probes',async()=>{let n=0;const r=await checkAvailability({transport:async u=>{if(n++===0)throw Error('network');return correct(u);},delay:async()=>{}});assert.equal(r.ok,true);assert.equal(r.checks[0].attempt,2);});
+test('missing page and accidentally open endpoint fail after bounded attempts',async()=>{let calls=0;const r=await checkAvailability({transport:async()=>{calls++;return new Response('wrong page');},delay:async()=>{}});assert.equal(r.ok,false);assert.equal(calls,12);});
+test('bad JSON cannot report an access guard healthy',async()=>{const r=await checkAvailability({transport:async u=>u.endsWith('/superbrain')?correct(u):new Response('invalid',{status:401}),attempts:1});assert.equal(r.ok,false);});

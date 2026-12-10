@@ -1,0 +1,26 @@
+name: Superbrain availability
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/operations/check-availability*'
+      - '.github/workflows/superbrain-availability.yml'
+permissions:
+  contents: read
+concurrency:
+  group: superbrain-availability-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify probe failure handling
+        run: node --test scripts/operations/check-availability.test.mjs
+      - name: Check production page and private-route guards
+        run: node scripts/operations/check-availability.mjs
