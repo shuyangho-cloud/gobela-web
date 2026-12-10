@@ -1,3 +1,4 @@
+import {recoverSavedDrafts} from './system-health';
 import {createClient} from '@supabase/supabase-js';
 import {businessContext} from './business-context';
 import {founderBrief,type FounderBrief,type Priority} from './founder-brain';
@@ -45,9 +46,7 @@ export async function productionWorkerTick(){
  const operation=async(op:string,args:Record<string,unknown>)=>{const {data,error}=await db.rpc('gb_brain_job',{op,args}).abortSignal(AbortSignal.timeout(5000));if(error||!data)throw new Error('Worker checkpoint unavailable');return data;};
  let contract:AiCostContract|undefined;
  // Recovery performs no generation and cannot expose a draft before verified settlement.
- const candidates=await db.from('gb_brain_jobs').select('id').eq('status','uncertain').order('created_at').limit(10);
- if(candidates.error)throw new Error('Draft recovery inventory unavailable');
- for(const row of candidates.data??[])await operation('recover',{id:row.id});
+ await recoverSavedDrafts(db);
  return workerTick({operation,reason:(brief,actor,stageDraft,onRejected)=>reasonFounder(brief,actor,contract,stageDraft,onRejected),ready:async()=>{
   if(process.env.SUPERBRAIN_AI_TRANSPORT==='openai-direct')return workerAiReady();
   if(process.env.SUPERBRAIN_AI_ENABLED!=='true')return false;

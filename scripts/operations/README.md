@@ -11,6 +11,6 @@ For an incident: inspect the failed workflow and Vercel runtime logs, independen
 Run locally:
 
 ```
-node --test scripts/operations/check-availability.test.mjs
+node --test scripts/operations/check-availability.node-check.mjs
 node scripts/operations/check-availability.mjs
 ```

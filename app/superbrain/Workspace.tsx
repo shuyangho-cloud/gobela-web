@@ -1,4 +1,5 @@
 'use client';
+import SystemHealth from './SystemHealth';
 import ContentReview from './ContentReview';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { browserClient, call } from '../../lib/superbrain/browser';
@@ -63,7 +64,7 @@ export default function Workspace({mode}:{mode:'founder'|'parent'|'family'|'circ
   },[userId]);
   const refresh=useCallback(async(signal?:AbortSignal)=>{
     const version=sessionVersion.current;
-    const assign=(value:Record<string,Row[]>)=>{if(version===sessionVersion.current)setRecords(value);};
+    const assign=(value:Record<string,Row[]>)=>{if(version===sessionVersion.current){setRecords(value);setError('');}};
     if(mode==='founder') {
      try{
       const [summary,posts,legacy,results]=await Promise.all([call('founder/summary','GET',undefined,signal),call('founder/circle','GET',undefined,signal),call('founder/legacy-circle','GET',undefined,signal),call('founder/results','GET',undefined,signal)]);
@@ -112,6 +113,7 @@ export default function Workspace({mode}:{mode:'founder'|'parent'|'family'|'circ
     {error&&<p role="alert" className={styles.alert}>{error}</p>}{notice&&<p role="status">{notice}</p>}
     {!signed?<form className={styles.login} onSubmit={login}><h2>Sign in to GoBela</h2><label>Email<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button>Sign in</button><p>Use an existing GoBela account. Founder access is assigned separately. This workspace signs out when the page is reloaded.</p></form>:<>
     <div className={styles.toolbar}><button onClick={()=>{sessionVersion.current++;void browserClient().auth.signOut({scope:'local'}).finally(()=>{setSigned(false);setUserId('');setPhotoPath('');setVotes({});setCircleCanonical(false);setRecords({});setSuggestions([]);setReply('');setNotice('');setError('');setEmail('');});}}>Sign out</button><button onClick={()=>{void refresh().catch(e=>setError(e.message));}}>Refresh</button></div>
+    {mode==='founder'&&signed&&<SystemHealth key={userId}/>}
     {mode==='founder'&&!records.brain?.length&&!error&&<p role="status">Checking founder access…</p>}
     {mode==='founder'&&!!records.brain?.length&&<>
       <nav className={styles.tabs} aria-label="Founder sections">{['today','payments','marketing','content','partners','knowledge','catalogue','community','controls'].map(key=><button aria-pressed={tab===key} onClick={()=>setTab(key)} key={key}>{key==='content'?'Content review':key[0].toUpperCase()+key.slice(1)}</button>)}</nav>
