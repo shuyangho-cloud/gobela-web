@@ -1,3 +1,4 @@
+import {readSystemHealth,founderRecovery} from './system-health';
 import {withCampaignReplacement} from './campaign-replacement';
 import {businessContext} from './business-context';
 import {reasonFounder,reasoningInput} from './founder-reasoning';
@@ -63,6 +64,16 @@ export async function handle(request: Request, path: string[]) {
     let result: unknown;
     if (area === 'founder') {
       await founder(db, user.id);
+      if(resource==='system-health') {
+        if(id||!['GET','POST'].includes(method))throw new Problem(404,'Route not found');
+        try {
+          if(method==='GET')return Response.json({data:await readSystemHealth(db,process.env.SUPERBRAIN_WORKER_ENABLED==='true',user.id)},{headers:{'Cache-Control':'private, no-store'}});
+          if(Object.keys(body).length)throw new Problem(400,'Recovery uses stored receipts only');
+          await command(db,'consume',{});
+          const result=await founderRecovery(user.id);
+          return Response.json({data:result},{headers:{'Cache-Control':'private, no-store'}});
+        }catch(error){if(error instanceof Problem)throw error;throw new Problem(503,'Health or recovery unavailable. Existing records and cost holds are preserved.');}
+      }
       if(resource==='payments') {
         if(method!=='GET' || id) throw new Problem(404,'Route not found');
         return Response.json({data:await paymentSnapshot(user.id)},{headers:{'Cache-Control':'no-store'}});

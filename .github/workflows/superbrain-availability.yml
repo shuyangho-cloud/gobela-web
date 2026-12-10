@@ -21,6 +21,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify probe failure handling
-        run: node --test scripts/operations/check-availability.test.mjs
+        run: node --test scripts/operations/check-availability.node-check.mjs
       - name: Check production page and private-route guards
         run: node scripts/operations/check-availability.mjs
