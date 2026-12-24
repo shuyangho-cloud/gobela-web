@@ -12,3 +12,5 @@
 Run `npm run typecheck` and the normal GoBela regression suites as appropriate. Build the WHAT IF bridge checkout first, then set `WHATIF_TEST_WORKER_CHECKOUT` to its absolute path and run `npx vitest run tests/whatif` in GoBela. Omitting the variable skips the paired test. See [development log](DEVELOPMENT_LOG.md).
 
 Issue #1 baseline follow-up: all nine committed Flutter tests passed at `childassist@34abfb3` in a scratch directory. GoBela typecheck and 35 targeted tests passed against the hardened bridge `df9bebd`. Worker tests confirm byte-bounded ingress and that transient graph storage failure yields 503 with a generic error while legitimate empty queries remain supported. The branch-only deployment rule was compared to the existing Vercel configuration and the production cron was unchanged.
+
+Team handoff follow-up for 008/097: the paired test injects a transient graph read error on the Worker side, verifies the GoBela API returns an availability error without internal details, then confirms a subsequent lookup returns reviewed evidence after recovery. This is local fault injection, not evidence of hosted recovery.

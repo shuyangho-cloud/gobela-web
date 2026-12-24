@@ -50,7 +50,12 @@ it.skipIf(!checkout)('validates a Supabase session and consent before traversing
     const source='https://learninglab.psych.purdue.edu/downloads/2011/2011_Karpicke_Blunt_Science.pdf';
     const oecd='https://www.oecd.org/en/publications/survey-of-adults-skills-2023-country-notes_ab4f6b8c-en/singapore_382e963a-en.html';
     vi.setSystemTime(new Date('2026-12-24T03:00:00.000Z'));
-    const env={DB:fixtureDB(sql),WHATIF_POSSIBILITY_GRAPH:'1',WHATIF_GOBELA_PREVIEW:'1',WHATIF_COLLECTIVE:'1',
+    const db=fixtureDB(sql);
+    let graphUnavailable=false;
+    const env={DB:{...db,prepare(query:string){
+      if(graphUnavailable&&query.includes('JOIN possibility_nodes'))throw new Error('synthetic graph storage failure');
+      return db.prepare(query);
+    }},WHATIF_POSSIBILITY_GRAPH:'1',WHATIF_GOBELA_PREVIEW:'1',WHATIF_COLLECTIVE:'1',
       WHATIF_GOBELA_PREVIEW_ORIGIN:workerOrigin,WHATIF_GOBELA_EVIDENCE_TOKEN:machine};
     const callWorker=(path:string,owner:string,body?:unknown)=>worker.fetch(new Request(workerOrigin+path,{
       method:body?'POST':'GET',headers:{'Content-Type':'application/json','oai-authenticated-user-id':owner},
@@ -130,6 +135,14 @@ it.skipIf(!checkout)('validates a Supabase session and consent before traversing
       .toEqual({observations:[]});
     const afterFeedback=await lookup(allowed,true,'career-paths');
     expect(await afterFeedback.text()).not.toMatch(/no_change|synthetic-observer/);
+    graphUnavailable=true;
+    const unavailable=await lookup(allowed,true,'career-paths');
+    expect(unavailable.status).toBe(503);
+    expect(await unavailable.json()).toEqual({error:'Research preview unavailable.'});
+    graphUnavailable=false;
+    const recovered=await lookup(allowed,true,'career-paths');
+    expect(recovered.status).toBe(200);
+    expect(await recovered.json()).toMatchObject({evidence:[{sources:[{url:oecd}]}]});
     env.WHATIF_GOBELA_PREVIEW='0';
     expect((await lookup(allowed,true)).status).toBe(503);
   } finally { sql.close(); }
