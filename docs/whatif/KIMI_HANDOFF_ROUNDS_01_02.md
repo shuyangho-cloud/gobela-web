@@ -19,3 +19,9 @@ The supplied digest does not identify R4–R5 by number. Request the research re
 ## Round 3 handoff
 
 Start with item 016 and a small batch for 021, 038, 044–050. Return the original URLs and relevant tables or sections for R1–R3, the applicable CFPS questionnaire, and the UNDP survey denominator and country breakdown. Keep dates and populations separate. Put legal and patent leads in a separate evidence list under 088–090, 096 and 115. For Claude, independently verify the CFPS study interpretation and the claimed clinical or simulation boundary before proposing any graph admission.
+
+## Item 016 follow-up
+
+- R8 method verified against UNDP Spotlight 1.2 and the primary Science article. The incentivised two-player climate cooperation study included 101,123 individuals in 125 countries. Its global aggregate is experiment-specific. Retain it as global evidence on cooperation beliefs. A China-only claim still needs the country-specific result and methods. [UNDP full report](https://hdr.undp.org/system/files/documents/global-report-document/hdr26fullreporten.pdf#page=57) · [Primary study](https://pubmed.ncbi.nlm.nih.gov/42241536/)
+- R10 instrument verified at the wave level through the official CFPS 2012 questionnaire collection. The article's abstract and analysis keep aspiration as a possible channel. Do not treat the 2012 associations as contemporary preferences or causal proof. [CFPS 2012 questionnaire](https://www.isss.pku.edu.cn/cfps/docs/20210406150918356340.pdf#page=1) · [Primary paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC5846478/)
+- R1 still lacks the original question wording, weighted denominators and complete category table. Keep the launch coverage as contextual evidence and defer graph admission of a preference ordering.

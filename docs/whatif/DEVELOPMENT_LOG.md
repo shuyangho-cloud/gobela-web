@@ -19,3 +19,7 @@ Reconciled issue #1 and threads #2–#5. No completed peer handoff was posted at
 ## Persistent local worker
 
 Installed the bounded, user-level [WHAT IF worker](LOCAL_WORKER.md). Two official Codex runs produced local-only evidence commits and issue #4 receipts, with automatic progression and a pause at the hosted staging gate. Initial startup errors were diagnosed and the recorded task resumed without resetting its attempt count. Reconciled issue #1 without editing its checked state. Claude's independent release blockers remain open. The local scheduler is loaded and paused, with no production changes.
+
+## Kimi continuation and Claude release blockers
+
+Further verified Kimi item 016 material against the primary cooperation experiment, UNDP report, and official CFPS instrument. No research was published to the live graph. Implemented and tested Claude C-01 on the separate WHAT IF Worker review branch. English and Chinese fixtures bypass private retrieval, proposals and provider calls, with an ordinary-query regression. Hosted execution, independent re-review and C-02 account-wide erasure remain open. No checklist item sums changed.
