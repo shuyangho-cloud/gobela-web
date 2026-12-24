@@ -18,6 +18,7 @@ describe('GoBela WHAT IF preview',()=>{
     vi.stubEnv('VERCEL_ENV','preview');
     vi.stubEnv('GOBELA_WHATIF_PREVIEW','1');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','https://abcdefghijklmnopqrst.supabase.co');
+    vi.stubEnv('GOBELA_WHATIF_PREVIEW_AUTH_ORIGIN','https://abcdefghijklmnopqrst.supabase.co');
     vi.stubEnv('GOBELA_WHATIF_PREVIEW_USERS',user);
     vi.stubEnv('WHATIF_PREVIEW_ORIGIN','https://whatif-staging.previewowner.chatgpt.site');
     vi.stubEnv('WHATIF_PREVIEW_EVIDENCE_TOKEN',credential);
@@ -30,8 +31,11 @@ describe('GoBela WHAT IF preview',()=>{
     expect((await handlePreviewEvidence(request())).status).toBe(404);
     vi.stubEnv('VERCEL_ENV','preview');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','https://mcyvyqieygpbtcheouzr.supabase.co');
+    vi.stubEnv('GOBELA_WHATIF_PREVIEW_AUTH_ORIGIN','https://mcyvyqieygpbtcheouzr.supabase.co');
     expect((await handlePreviewEvidence(request())).status).toBe(404);
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','https://abcdefghijklmnopqrst.supabase.co');
+    expect((await handlePreviewEvidence(request())).status).toBe(404);
+    vi.stubEnv('GOBELA_WHATIF_PREVIEW_AUTH_ORIGIN','https://abcdefghijklmnopqrst.supabase.co');
     expect((await handlePreviewEvidence(request(undefined,'https://foreign.invalid'))).status).toBe(403);
     expect(authenticate).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
