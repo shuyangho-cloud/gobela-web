@@ -37,7 +37,7 @@ function fixtureDB(sql: DatabaseSync) {
   }};
 }
 
-afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.unstubAllEnvs();});
 
 it.skipIf(!checkout)('validates a Supabase session and consent before traversing the real WHAT IF Worker boundary',async()=>{
   if(!checkout)throw new Error('Paired Worker checkout required');
@@ -48,15 +48,33 @@ it.skipIf(!checkout)('validates a Supabase session and consent before traversing
     for(const file of readdirSync(migrations).filter(name=>/^\d+.*\.sql$/.test(name)).sort())
       sql.exec(readFileSync(join(migrations,file),'utf8'));
     const source='https://learninglab.psych.purdue.edu/downloads/2011/2011_Karpicke_Blunt_Science.pdf';
-    sql.prepare('INSERT INTO world_intelligence(url,title,source,category,region,published_at,received_at,summary,kind) VALUES(?,?,?,?,?,?,?,?,?)')
-      .run(source,'Retrieval practice','Science','Research','Global','2011-02-11T00:00:00.000Z','2026-12-24','Published retrieval experiment.','peer-reviewed');
-    const env={DB:fixtureDB(sql),WHATIF_POSSIBILITY_GRAPH:'1',WHATIF_GOBELA_PREVIEW:'1',
+    const oecd='https://www.oecd.org/en/publications/survey-of-adults-skills-2023-country-notes_ab4f6b8c-en/singapore_382e963a-en.html';
+    vi.setSystemTime(new Date('2026-12-24T03:00:00.000Z'));
+    const env={DB:fixtureDB(sql),WHATIF_POSSIBILITY_GRAPH:'1',WHATIF_GOBELA_PREVIEW:'1',WHATIF_COLLECTIVE:'1',
       WHATIF_GOBELA_PREVIEW_ORIGIN:workerOrigin,WHATIF_GOBELA_EVIDENCE_TOKEN:machine};
-    const job=await worker.fetch(new Request(workerOrigin+'/mcp',{method:'POST',headers:{
-      'Content-Type':'application/json','oai-authenticated-user-id':'synthetic-researcher'
-    },body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'whatif_research',arguments:{}}})}),env);
-    const receipt=JSON.parse((await job.json()).result.content[0].text);
-    expect(receipt.possibility.saved).toBe(1);
+    const callWorker=(path:string,owner:string,body?:unknown)=>worker.fetch(new Request(workerOrigin+path,{
+      method:body?'POST':'GET',headers:{'Content-Type':'application/json','oai-authenticated-user-id':owner},
+      body:body?JSON.stringify(body):undefined
+    }),env);
+    async function researchCall(name:string,args:unknown){
+      const response=await callWorker('/mcp','synthetic-researcher',{
+        jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}
+      });
+      const {result}=await response.json();
+      expect(result.isError).not.toBe(true);
+      return JSON.parse(result.content[0].text);
+    }
+    const items=[
+      {url:source,title:'Retrieval practice',source:'Science',category:'Research',region:'Global',
+        published_at:'2011-02-11T00:00:00.000Z',summary:'Controlled experiments compared retrieval with concept mapping.',kind:'peer-reviewed'},
+      {url:oecd,title:'Adult skills in Singapore',source:'OECD',category:'Research',region:'Singapore',
+        published_at:'2024-12-10T00:00:00.000Z',summary:'An adult skills survey reported associations between measured skills and employment outcomes.',kind:'official'}
+    ];
+    expect((await researchCall('whatif_ingest',{items})).verified.map((item:{url:string})=>item.url)).toEqual([source,oecd]);
+    const receipt=await researchCall('whatif_research',{});
+    expect(receipt.possibility.saved).toBe(2);
+    expect(receipt.collective.saved).toBe(1);
+    expect((await researchCall('whatif_research',{})).possibility.saved).toBe(0);
 
     vi.stubEnv('VERCEL_ENV','preview');
     vi.stubEnv('GOBELA_WHATIF_PREVIEW','1');
@@ -82,9 +100,9 @@ it.skipIf(!checkout)('validates a Supabase session and consent before traversing
       }
       throw new Error('Unexpected external request');
     });
-    const lookup=(token:string,consent:boolean)=>handlePreviewEvidence(new Request(goBelaOrigin+'/api/whatif/evidence',{
+    const lookup=(token:string,consent:boolean,topic='learning-skills')=>handlePreviewEvidence(new Request(goBelaOrigin+'/api/whatif/evidence',{
       method:'POST',headers:{Origin:goBelaOrigin,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
-      body:JSON.stringify({topic:'learning-skills',consent})
+      body:JSON.stringify({topic,consent})
     }));
     expect((await lookup('revoked',true)).status).toBe(401);
     expect((await lookup(other,true)).status).toBe(403);
@@ -94,6 +112,24 @@ it.skipIf(!checkout)('validates a Supabase session and consent before traversing
     expect(answer.status).toBe(200);
     expect(await answer.json()).toMatchObject({evidence:[{review:'supported',sources:[{url:source,stance:'supports'}]}]});
     expect(upstream).toEqual([{authorization:`Bearer ${machine}`,body:'{"topic":"learning-skills"}',headers:['authorization','content-type']}]);
+    const career=await lookup(allowed,true,'career-paths');
+    expect(await career.json()).toMatchObject({evidence:[{review:'association',sources:[{url:oecd,stance:'supports'}]}]});
+    // The test observer uses an isolated owner API, not the GoBela bridge.
+    const proposal=(await (await callWorker('/api/possibility/evidence','synthetic-observer',{
+      query:'Singapore adult skills employment training',region:'Singapore'
+    })).json()).proposals[0];
+    expect(proposal.provenance.relationship.id).toBe('singapore-adult-skills');
+    const outcome=await callWorker('/api/possibility/outcomes','synthetic-observer',{
+      id:proposal.id,version:proposal.version,revision:0,decision:'tried',accessibility:'inaccessible',
+      progress:'no_change',barrier:'circumstance',consent:true
+    });
+    expect(outcome.status).toBe(200);
+    expect(await (await callWorker('/api/possibility/outcomes','synthetic-observer')).json())
+      .toMatchObject({observations:[{edge_id:'singapore-adult-skills',progress:'no_change'}]});
+    expect(await (await callWorker('/api/possibility/outcomes','different-synthetic-observer')).json())
+      .toEqual({observations:[]});
+    const afterFeedback=await lookup(allowed,true,'career-paths');
+    expect(await afterFeedback.text()).not.toMatch(/no_change|synthetic-observer/);
     env.WHATIF_GOBELA_PREVIEW='0';
     expect((await lookup(allowed,true)).status).toBe(503);
   } finally { sql.close(); }

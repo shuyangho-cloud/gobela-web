@@ -1,0 +1,9 @@
+# Development log
+
+| Date (SGT) | Work and evidence | Commits and release state |
+| --- | --- | --- |
+| 24 Dec 2026 | Initial repeatable checklist established 21 verified items against 116 total. | GoBela local `cf8e9be`; historical lowercase file superseded by `MASTER_CHECKLIST.md`. |
+| 24 Dec 2026 | GoBela preview route, auth and evidence bridge. GoBela Next.js Webpack build and production-mode routing smoke passed. A later paired test validated allowed and denied access against the real Worker with synthetic Auth. | GoBela local `0c7e5c0`, `3f9d93f`; WHAT IF local bridge `5da7650`. Hosted releases pending. |
+| 24 Dec 2026 | Migrated all 116 items to permanent IDs and statuses, retained 21 verified items, added evidence registers and extended the paired pathway to authenticated intake, persisted relationships, retrieval and isolated private outcome readback. | Directive implementation commit is the Git revision containing this entry. Local review branch. No production release. |
+
+Baseline WHAT IF research includes graph `ec1472a`, Atlas `ec21ce4`, Collective `bb709d0`, and Personal `630030c`, on private WHAT IF review branches. Their existence does not verify a live GoBela integration.

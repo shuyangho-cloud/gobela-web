@@ -32,4 +32,4 @@ The test persists a reviewed graph relationship through the Worker Researcher ac
 
 The read-only inventory reported protection for Vercel-generated URLs on both GoBela projects, with custom domains excluded. This establishes a protection capability, not an isolated staging binding. The accessible owner Sites inventory showed only the live WHAT IF prototype and no preview. A separate approved WHAT IF staging origin and D1 binding remain necessary, along with verified synthetic Auth and preview scoping. Do not use the live Site as the staging bridge.
 
-Project priorities and verification status are tracked in the [master checklist](master-checklist.md).
+Project priorities and verification status are tracked in the [master checklist](MASTER_CHECKLIST.md).
