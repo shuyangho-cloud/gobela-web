@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import BelaFloatingChat from "@/components/BelaFloatingChat";
 import "./globals.css";
+import { previewEnabled } from "@/lib/whatif/config";
 
 export const metadata: Metadata = {
 	metadataBase: new URL("https://gobela.sg"),
@@ -26,21 +27,24 @@ export default function RootLayout({
 }: {
 	children: React.ReactNode;
 }) {
+	const isolatedPreview = previewEnabled();
 	return (
 		<html lang="en" className="h-full antialiased">
 			<body className="min-h-full flex flex-col">
 				{children}
-				<BelaFloatingChat />
-				<Script
-					src="https://www.googletagmanager.com/gtag/js?id=G-H4JNED050G"
-					strategy="afterInteractive"
-				/>
-				<Script id="ga-init" strategy="afterInteractive">{`
+				{!isolatedPreview && <>
+					<BelaFloatingChat />
+					<Script
+						src="https://www.googletagmanager.com/gtag/js?id=G-H4JNED050G"
+						strategy="afterInteractive"
+					/>
+					<Script id="ga-init" strategy="afterInteractive">{`
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
           gtag('config', 'G-H4JNED050G');
         `}</Script>
+				</>}
 			</body>
 		</html>
 	);
