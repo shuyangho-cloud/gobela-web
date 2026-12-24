@@ -10,3 +10,5 @@
 | Hosted, real users, and production | Pending | Distinct staging Auth and Worker bindings, hosted browser sign-in, source freshness, private user tests, and production readiness review. |
 
 Run `npm run typecheck` and the normal GoBela regression suites as appropriate. Build the WHAT IF bridge checkout first, then set `WHATIF_TEST_WORKER_CHECKOUT` to its absolute path and run `npx vitest run tests/whatif` in GoBela. Omitting the variable skips the paired test. See [development log](DEVELOPMENT_LOG.md).
+
+Issue #1 baseline follow-up: all nine committed Flutter tests passed at `childassist@34abfb3` in a scratch directory. GoBela typecheck and 35 targeted tests passed against the hardened bridge `df9bebd`. Worker tests confirm byte-bounded ingress and that transient graph storage failure yields 503 with a generic error while legitimate empty queries remain supported. The branch-only deployment rule was compared to the existing Vercel configuration and the production cron was unchanged.

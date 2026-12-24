@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "review/whatif-module-preview": false } },
   "crons": [{ "path": "/api/superbrain/worker", "schedule": "*/15 * * * *" }]
 }

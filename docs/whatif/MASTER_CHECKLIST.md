@@ -1,18 +1,18 @@
 # WHAT IF × GoBela master checklist
 
-This is the only master checklist. IDs are permanent. Updated 24 December 2026 (SGT).
+This is the only master checklist. IDs are permanent. Updated 24 December 2026 (SGT). Issue [#1](https://github.com/shuyangho-cloud/what-if/issues/1) is the permanent work order. See the [116-item source audit](ISSUE_1_AUDIT.md).
 
 | Status | Count |
 | --- | ---: |
-| VERIFIED | 21 |
+| VERIFIED | 22 |
 | IMPLEMENTED | 20 |
 | IN PROGRESS | 11 |
 | READY | 5 |
 | RESEARCHING | 33 |
-| BLOCKED | 6 |
+| BLOCKED | 5 |
 | NOT STARTED | 20 |
 | Total | 116 |
-| Remaining | 95 |
+| Remaining | 94 |
 
 **VERIFIED** requires evidence at the scope of the item. Scoped local tests can verify implementation controls. Hosted deployment, live automation, adoption and outcomes require evidence at their stated scope. **IMPLEMENTED** means code exists but the item's acceptance criteria remain open. **IN PROGRESS** indicates partial delivery or validation. **READY** can be picked up when it reaches priority. **RESEARCHING** means evidence or requirements are being assessed. **BLOCKED** has a specific dependency. **NOT STARTED** is queued work.
 
@@ -160,7 +160,7 @@ Dependencies, versions, evidence and blockers are referenced in the relevant reg
 | 078 | Verify automatic world intelligence collection. | IMPLEMENTED |
 | 079 | Verify automatic source research. | IMPLEMENTED |
 | 080 | Verify automatic knowledge relationship updates. | IMPLEMENTED |
-| 081 | Verify GitHub synchronisation. | BLOCKED |
+| 081 | Verify GitHub synchronisation. | VERIFIED |
 | 082 | Verify scheduled processes without ChatGPT being open. | BLOCKED |
 | 083 | Track failed jobs and automatic recovery. | IMPLEMENTED |
 | 084 | Use verified findings in companion responses. | IMPLEMENTED |

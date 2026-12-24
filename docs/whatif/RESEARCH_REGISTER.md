@@ -12,3 +12,5 @@ Live read-only WHAT IF status on 24 December 2026 showed **223 records, 4 persis
 | Exploratory science | Future submissions need a bounded feasibility question and source limits. No established mind-reading, consciousness transfer or hardware-free brainwave capability is claimed. | 107–116 |
 
 Existing detailed evidence and backlog remain in the [WHAT IF research branch](https://github.com/shuyangho-cloud/what-if/blob/review/desire-atlas-six-gaps/research/DESIRE_ATLAS.md).
+
+Issue #1 follow-up for 016: the current queue includes an arXiv preprint on carbon-based micro-supercapacitors (`2612.31589`). The original source was inaccessible during this check, so its publication date, claims and review status were not promoted. Leave it queued for another original-source check.

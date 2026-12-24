@@ -14,7 +14,7 @@ The GoBela backend forwards only the topic code and a dedicated machine credenti
 
 ## Isolated preview checklist
 
-- Build from the two tested commits. Keep the GoBela branch local until a safe target is confirmed because pushing to the connected repository may start a Vercel preview. Never alias either GoBela production hostname.
+- Build from the two tested commits. The exact GoBela review branch now opts out of Vercel Git auto-deployment in `vercel.json`. Keep hosted deployments behind a separate staging decision. Never alias either GoBela production hostname.
 - Use a protected preview project or explicit preview deployment without inherited production database, payment, Superbrain budget, service-role or scheduled-job credentials. Verify that environment inheritance and deployment protection before starting it. Reuse the client and auth implementation with a separate Supabase project and synthetic accounts. Set `GOBELA_WHATIF_PREVIEW=1`, `GOBELA_WHATIF_PREVIEW_AUTH_ORIGIN` (the exact HTTPS origin of the isolated Supabase project), the matching preview Supabase public variables, and `GOBELA_WHATIF_PREVIEW_USERS` (comma-separated account UUIDs).
 - Provision a distinct private WHAT IF staging D1 binding, apply the graph and bridge migrations and seed reviewed public fixtures. Set `WHATIF_POSSIBILITY_GRAPH=1`, `WHATIF_GOBELA_PREVIEW=1` the exact staging origin in `WHATIF_GOBELA_PREVIEW_ORIGIN`, and a dedicated `WHATIF_GOBELA_EVIDENCE_TOKEN`. Verify that the private-host platform permits this narrow service endpoint using the authorized deployment mechanism. The credential is distinct from Site owner or publisher credentials.
 - Set GoBela preview's `WHATIF_PREVIEW_ORIGIN` to that separate HTTPS ChatGPT Sites origin and `WHATIF_PREVIEW_EVIDENCE_TOKEN` to the matching secret. The known standalone prototype origin is rejected. Check denied and allowed preview users, source links and upstream limits with synthetic data. No shared AI access is needed.
@@ -22,7 +22,7 @@ The GoBela backend forwards only the topic code and a dedicated machine credenti
 
 The isolated GoBela tests cover production gating, auth, consent, payload projection and throttle propagation. The isolated WHAT IF tests exercise the actual bridge Worker against SQLite with seeded research and a concurrent request limit. The added paired test uses GoBela’s existing Supabase SDK and authentication function against a synthetic Auth HTTP service, the actual built WHAT IF Worker, and isolated SQLite. It does not establish hosted preview connectivity, production auth federation or live gateway reuse.
 
-Local loopback smoke returned 200 for the preview module and existing homepage, and 403 for an API POST without same-origin authorization. The preview HTML contained no Google Analytics script. The paired WHAT IF bridge commit is `5da7650`.
+Local loopback smoke returned 200 for the preview module and existing homepage, and 403 for an API POST without same-origin authorization. The preview HTML contained no Google Analytics script. The current WHAT IF bridge review commit is `df9bebd` (initial contract `5da7650`).
 
 ## Paired preview acceptance
 
