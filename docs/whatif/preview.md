@@ -31,3 +31,5 @@ Run `npm run build` in the WHAT IF bridge checkout, then run `WHATIF_TEST_WORKER
 The test persists a reviewed graph relationship through the Worker Researcher action. It validates a GoBela session through the Supabase SDK, then makes the actual Worker call and checks the evidence and exact outbound payload. A revoked session, a signed-in account without module permission, and missing consent are blocked before the Worker. Disabling the Worker flag withdraws research access. The isolated Auth origin must now match a separate explicit configuration value.
 
 The read-only inventory reported protection for Vercel-generated URLs on both GoBela projects, with custom domains excluded. This establishes a protection capability, not an isolated staging binding. The accessible owner Sites inventory showed only the live WHAT IF prototype and no preview. A separate approved WHAT IF staging origin and D1 binding remain necessary, along with verified synthetic Auth and preview scoping. Do not use the live Site as the staging bridge.
+
+Project priorities and verification status are tracked in the [master checklist](master-checklist.md).
