@@ -1,0 +1,29 @@
+[
+  {
+    "key":"preview-boundary-evidence",
+    "ids":["003","005","007"],
+    "after":[],
+    "verdict":"hosted_preview_required",
+    "checks":{
+      "app/whatif/page.tsx":"previewEnabled()",
+      "lib/whatif/config.ts":"GOBELA_WHATIF_PREVIEW_AUTH_ORIGIN",
+      "vercel.json":"\"review/whatif-module-preview\": false"
+    }
+  },
+  {
+    "key":"paired-recovery-evidence",
+    "ids":["008","084","097"],
+    "after":["preview-boundary-evidence"],
+    "verdict":"isolated_test_only",
+    "checks":{
+      "tests/whatif/paired-preview.test.ts":"expect(recovered.status).toBe(200)",
+      "docs/whatif/TEST_REGISTER.md":"local fault injection"
+    }
+  },
+  {
+    "key":"hosted-staging-acceptance",
+    "ids":["003","004","005"],
+    "after":["paired-recovery-evidence"],
+    "blocked":"Separate hosted Auth, Worker and storage bindings require approval and verification."
+  }
+]
