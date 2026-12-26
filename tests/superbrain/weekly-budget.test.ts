@@ -17,10 +17,10 @@ beforeAll(async()=>{
  -- Reproduce Supabase's potentially broad default table grants.
  alter default privileges in schema public grant all on tables to anon,authenticated;
  `);
- await db.exec(readFileSync(resolve('../childassist/supabase/migrations/20261123012648_superbrain_weekly_budget.sql'),'utf8'));
- await db.exec(readFileSync(resolve('../childassist/supabase/migrations/20261123025456_superbrain_ai_billing_receipts.sql'),'utf8'));
- await db.exec(readFileSync(resolve('../childassist/supabase/migrations/20261123052714_superbrain_ai_cost_evidence.sql'),'utf8'));
- await db.exec(readFileSync(resolve('../childassist/supabase/migrations/20261126052124_superbrain_ai_billing_reconciliation.sql'),'utf8'));
+ await db.exec(readFileSync(resolve('../childassist/supabase/migrations_archive/20261123012648_superbrain_weekly_budget.sql'),'utf8'));
+ await db.exec(readFileSync(resolve('../childassist/supabase/migrations_archive/20261123025456_superbrain_ai_billing_receipts.sql'),'utf8'));
+ await db.exec(readFileSync(resolve('../childassist/supabase/migrations_archive/20261123052714_superbrain_ai_cost_evidence.sql'),'utf8'));
+ await db.exec(readFileSync(resolve('../childassist/supabase/migrations_archive/20261126052124_superbrain_ai_billing_reconciliation.sql'),'utf8'));
 },120000);
 beforeEach(async()=>{await db.exec(`reset role; truncate gb_private.budget_reservations,public.gb_actions;
  update gb_private.budget_policy set enabled=true,halted=false;
@@ -101,7 +101,7 @@ it('blocks legacy paid claims without a current matching ads reservation',async(
 });
 it('keeps the policy disabled on initial migration and allows existing zero-cost flow',async()=>{
  // Reapply independently to inspect the initial policy rather than beforeEach's test opt-in.
- const sql=readFileSync(resolve('../childassist/supabase/migrations/20261123012648_superbrain_weekly_budget.sql'),'utf8');
+ const sql=readFileSync(resolve('../childassist/supabase/migrations_archive/20261123012648_superbrain_weekly_budget.sql'),'utf8');
  expect(sql).toContain('enabled boolean not null default false');
  await db.exec(`update gb_private.budget_policy set enabled=false;
  insert into public.gb_actions values('${id(1)}','approved',0);
@@ -113,8 +113,8 @@ it('integrates with the actual founder command and additive production schema',a
   await integrated.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
    create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
    grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
-  await integrated.exec(readFileSync(resolve('../childassist/supabase/migrations/20261023041139_gobela_superbrain.sql'),'utf8'));
-  await integrated.exec(readFileSync(resolve('../childassist/supabase/migrations/20261123012648_superbrain_weekly_budget.sql'),'utf8'));
+  await integrated.exec(readFileSync(resolve('../childassist/supabase/migrations_archive/20261023041139_gobela_superbrain.sql'),'utf8'));
+  await integrated.exec(readFileSync(resolve('../childassist/supabase/migrations_archive/20261123012648_superbrain_weekly_budget.sql'),'utf8'));
   expect((await integrated.query('select enabled,halted from gb_private.budget_policy')).rows[0]).toEqual({enabled:false,halted:false});
   expect((await integrated.query('select paused,execution_enabled,daily_budget_cents from public.gb_control')).rows[0]).toEqual({paused:true,execution_enabled:false,daily_budget_cents:0});
   await integrated.exec(`insert into auth.users values('${id(9)}');insert into public.gb_founders values('${id(9)}');

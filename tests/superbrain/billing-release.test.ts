@@ -14,7 +14,7 @@ it('guarded disabled transaction preserves data, registers exactly one version a
    create table public.gb_actions(id uuid primary key,status text,reserved_cents integer);
    insert into public.gb_actions select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'pending',0 from generate_series(1,1000)n;
   `);
-  for(const name of ['20261123012648_superbrain_weekly_budget.sql','20261123025456_superbrain_ai_billing_receipts.sql','20261123052714_superbrain_ai_cost_evidence.sql'])await db.exec(readFileSync(resolve('../childassist/supabase/migrations',name),'utf8'));
+  for(const name of ['20261123012648_superbrain_weekly_budget.sql','20261123025456_superbrain_ai_billing_receipts.sql','20261123052714_superbrain_ai_cost_evidence.sql'])await db.exec(readFileSync(resolve('../childassist/supabase/migrations_archive',name),'utf8'));
   const fingerprint=()=>db.query(`select md5(string_agg(to_jsonb(t)::text,',' order by id)) hash,count(*)::int n from public.gb_actions t`);
   const before=await fingerprint();
   const sql=readFileSync(resolve('docs/superbrain/billing/REVIEW_ONLY_disabled-rollout.sql'),'utf8');

@@ -2,7 +2,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {beforeAll,beforeEach,afterAll,it,expect} from 'vitest';
-function migration(name:string){const root=resolve('../childassist/supabase/migrations');const files=readdirSync(root).filter(f=>f.endsWith('_'+name+'.sql'));expect(files).toHaveLength(1);return readFileSync(resolve(root,files[0]),'utf8');}
+function migration(name:string){const root=resolve('../childassist/supabase/migrations_archive');const files=readdirSync(root).filter(f=>f.endsWith('_'+name+'.sql'));expect(files).toHaveLength(1);return readFileSync(resolve(root,files[0]),'utf8');}
 let db:PGlite;const owner='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
 const call=async(op:string,args:unknown={})=>(await db.query<{r:any}>('select public.gb_brain_job($1,$2) r',[op,args])).rows[0].r;
 beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
