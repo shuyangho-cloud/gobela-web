@@ -1394,7 +1394,7 @@ const FAQS = [
 	},
 	{
 		q: "Can I manage my own listings?",
-		a: "Yes. The GoBela Partner Portal (coming soon) lets you update listings, manage booking slots, view analytics, and respond to enquiries in real time.",
+		a: "Yes. In the Partner Portal inside the GoBela app you can edit your programme name, description, age range, trial price, schedule and photos, and confirm or decline booking requests. For changes to your venue, address, category or contact details, email hello@gobela.sg.",
 	},
 	{
 		q: "What booking platforms does GoBela support?",

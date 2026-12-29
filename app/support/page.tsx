@@ -13,7 +13,7 @@ const faqs = [
 	},
 	{
 		q: "How does BelaExplore trial class booking work?",
-		a: "Browse trial classes in the Discover tab, fill in your name, contact number, and preferred date, and submit. The activity provider will contact you within 24 hours to confirm your slot. No commitment required — try before you sign up for a full term.",
+		a: "Browse trial classes in the Discover tab, choose a preferred date, and pay the trial fee (if any) securely in the app. Your booking stays pending until the provider confirms it, usually within 24 hours. If the provider can’t take your slot, or hasn’t responded within 28 hours, you’re refunded in full automatically. You can also cancel for a full refund up to 48 hours before the trial. No commitment required — try before you sign up for a full term.",
 	},
 	{
 		q: "What is GoBela Pass?",
