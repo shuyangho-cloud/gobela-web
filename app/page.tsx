@@ -1209,8 +1209,8 @@ function FeaturesSection() {
 							/>
 							<CheckItem
 								color="#1D9E75"
-								title="Request a trial in the app"
-								desc="Send your preferred date. The provider will contact you within 24 hours to confirm your slot."
+								title="Book a trial in the app"
+								desc="Pick a preferred date and pay securely in the app. The provider confirms your slot, usually within 24 hours. If they can’t, you’re refunded in full."
 							/>
 							<CheckItem
 								color="#1D9E75"
